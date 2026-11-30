@@ -10,14 +10,28 @@ const RAMMUS_JGL_DEFAULT_RUNES = {
   reason:         "Aftershock fires on every Powerball knockup and taunt — Rammus engages constantly, and the resist burst covers the taunt duration where he soaks a full team's damage. Font of Life converts the perma-CC into team healing, Conditioning multiplies with W's armor steroid for absurd mid-game resists, Unflinching keeps the ball rolling through slows, and the Precision splash (Triumph, Legend: Alacrity) feeds the thornmail-auto pattern his taunt forces enemies to feed.",
 };
 
+// Support page. Research (2026-11-30): lolalytics 16.23 Emerald+, Rammus Support 1,544 games,
+// 49.5% WR, 0.06% pick (C- tier): Aftershock 97.3%, Font of Life 93.7%, Conditioning 77.9%,
+// Unflinching 85.6%; the secondary is thin (Inspiration: Magical Footwear 6.5%, Cosmic Insight
+// 5.8%); shards Attack Speed 85.4%, Health (scaling) 61.1%, Health 57.1%.
+const RAMMUS_SUP_DEFAULT_RUNES = {
+  keystone:       "Aftershock",
+  primary:        "Resolve",
+  primaryRunes:   ["Font of Life","Conditioning","Unflinching"],
+  secondary:      "Inspiration",
+  secondaryRunes: ["Magical Footwear","Cosmic Insight"],
+  shards:         ["Attack Speed","Health (scaling)","Health"],
+  reason:         "Aftershock fires on every taunt and Powerball knock-up, so you are tankiest right as you engage. Font of Life heals your carry off the crowd control, and Magical Footwear saves the gold on boots while you roam.",
+};
+
 // ══════════════════════════════════════════════════════════════════════════
 //  RAMMUS — Armordillo: Taunt Counter-Tank  (S/A tier Jungle 26.14)
 // ══════════════════════════════════════════════════════════════════════════
 
-export default {
+const RAMMUS = {
   id:"rammus", display:"Rammus", dd:"Rammus",
   color:"#5a4a30", glow:"#e0b070",
-  lanes:["Jungle"],
+  lanes:["Jungle","Support"],
   roles:{
     Jungle:{
       bans:["Lillia","Karthus","Fiddlesticks"], replacements:["Malphite","Sejuani","Amumu"],
@@ -43,3 +57,34 @@ export default {
     },
   },
 };
+
+// Support, added 2026-11-30 at the owner's request from Skill Capped's "The MOST OP Off Meta
+// Strategies to CLIMB FAST For End of Season 16" (30 Nov 2026), Support chapter (10:46-12:44):
+// Aftershock, Thornmail rush into Dead Man's Plate, roam off resets, level 6 R from range.
+// lolalytics 16.23 Emerald+ (1,544 games, C- tier): Celestial Opposition 54% of support items,
+// Thornmail second 74%, then Protoplasm 12.8% / Dead Man's Plate 12.1% / Jak'Sho 12.0%,
+// Plated Steelcaps 43%, Flash + Ignite 51% (the Support default for his class), W > E > Q.
+// Hardest matchups: Karma, Rakan, Morgana (40-43%). Kit check (16.23): R's range grows with
+// his Move Speed. The class lists are the Jungle role's (the same tank answers), on the
+// support page.
+RAMMUS.roles.Support = {
+  bans:["Karma","Rakan","Morgana"], replacements:["Alistar","Leona","Nautilus"],
+  role:"Roaming Taunt Tank",
+  corePath:"Celestial Opposition  ›  Thornmail  ›  Plated Steelcaps  ›  Dead Man's Plate",
+  coreNote:"Rammus Support is about roams, not lane. Your taunt shuts down engage supports diving your carry, but lane is your weak point, so aim to stay even. Thornmail first, Dead Man's Plate for even more roaming speed.",
+  sideItems:["Protoplasm Harness","Jak'Sho, The Protean","Mercury's Treads","Randuin's Omen","Kaenic Rookern","Force of Nature"],
+  skillOrder:["W","E","Q"],
+  playTips:{
+    source:"Skill Capped, \"The MOST OP Off Meta Strategies to CLIMB FAST For End of Season 16\" (30 Nov 2026).",
+    tips:[
+      { phase:"Lane", text:"Lane is your weak point, especially into two ranged champions. Aim to stay even rather than win it." },
+      { phase:"Early game", text:"Coming back from a reset, check the map: if an enemy laner is shoving, roam there and gank with Powerball from lane. If your laners are shoving, go back bot." },
+      { phase:"Mid game", text:"From level 6, roll down mid and R the enemy mid laner. R's range grows with your Move Speed, so Powerball and boots from base reach a long way." },
+      { phase:"Teamfights", text:"Taunt the engage support or diver the moment they jump onto your carry." },
+    ],
+  },
+  data: Object.fromEntries(Object.entries(RAMMUS.roles.Jungle.data).map(
+    ([klass, page]) => [klass, { ...page, runes:{ ...RAMMUS_SUP_DEFAULT_RUNES } }])),
+};
+
+export default RAMMUS;

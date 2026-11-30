@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { CHAMPS } from "./data/champs/index.js";
 import { ITEM_RATIONALE } from "./data/itemRationale.js";
@@ -54,6 +54,23 @@ function roleForPosition(champObj, assignedPosition, fallback) {
   const has = role && (champObj.roles ? !!champObj.roles[role] : (champObj.lanes || []).includes(role));
   if (has) return role;
   return fallback || (champObj.roles ? Object.keys(champObj.roles)[0] : champObj.lanes?.[0]) || null;
+}
+
+// Last champion locked in per role: { Top: "pantheon", Jungle: "wukong" } (champ ids).
+const ROLE_CHAMP_KEY = "frge-role-champ";
+const ROLE_ORDER = ["Top", "Jungle", "Mid", "Bot", "Support"];
+function loadRoleChamps() {
+  try {
+    const v = JSON.parse(localStorage.getItem(ROLE_CHAMP_KEY) || "{}");
+    if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+    // Drop anything that isn't a known role mapped to a champion still in the roster.
+    return Object.fromEntries(Object.entries(v).filter(([role, id]) =>
+      ROLE_ORDER.includes(role) && CHAMPS.some((c) => c.id === id)));
+  } catch { return {}; }
+}
+function saveRoleChamps(next) {
+  try { localStorage.setItem(ROLE_CHAMP_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  return next;
 }
 
 // ── Themes ──────────────────────────────────────────────────────────────────
@@ -472,6 +489,20 @@ export default function App() {
       return next;
     });
   };
+  // The champion last locked in for each assigned role (the owner, 2026-11-30):
+  // champ select opens on it, so a Jungle game hovers last game's jungler instead
+  // of whatever the app happened to be showing. Saved only on a real lock-in,
+  // never from browsing, so looking something up can't overwrite it.
+  const [roleChamps, setRoleChamps] = useState(loadRoleChamps);
+  // Stable, so the mount-once champ-select listener can list it as a dependency.
+  const rememberRoleChamp = useCallback((role, id) => setRoleChamps((prev) =>
+    prev[role] === id ? prev : saveRoleChamps({ ...prev, [role]: id })), []);
+  const forgetRoleChamp = (role) => setRoleChamps((prev) => {
+    if (!(role in prev)) return prev;
+    const next = { ...prev };
+    delete next[role];
+    return saveRoleChamps(next);
+  });
   const [activeRole,   setActiveRole]   = useState(null);
   // The enemy class follows the lane opponent (the 13 class tiles left the build
   // page in the 2026-10-22 redesign; browsing a class lives in How to Play).
@@ -700,14 +731,15 @@ useEffect(() => {
     ? (champ.roles[currentRole] || champ.roles[champ.lanes[0]])
     : champ;
 
-  // Recommended summoner spells for the active champion/role
-  const buildSpells = spellsFor(champ.dd, currentRole);
-
   // ── Alternate / off-meta build overlay ──────────────────────────────────────
   const altList = champ.altBuilds?.[currentRole] || [];
   useEffect(() => { setAltBuildIdx(-1); }, [champ.id, currentRole]);
   useEffect(() => { if (currentRole !== "Jungle") setJungleOpen(false); }, [currentRole]);
   const activeAlt = altBuildIdx >= 0 ? altList[altBuildIdx] : null;
+
+  // Recommended summoner spells: an alternate can name its own pair (a level 1
+  // Exhaust all-in, a Ghost skirmisher); otherwise the champion/role default.
+  const buildSpells = activeAlt?.spells || spellsFor(champ.dd, currentRole);
   const buildCorePath  = corePathFor(activeAlt || activeChampRole, mode); // corePathAhead when Ahead
   const buildCoreNote  = activeAlt ? activeAlt.coreNote  : activeChampRole.coreNote;
   const buildSideItems = activeAlt ? activeAlt.sideItems : activeChampRole.sideItems;
@@ -986,6 +1018,8 @@ useEffect(() => {
   const preHoverSentRef = useRef(false);   // hovered once this session
   const autoImportedRef = useRef(false);   // imported once this session
   const sessionLiveRef = useRef(false);    // inside a champ select session
+  const roleMemoryUsedRef = useRef(false); // switched to the role's last pick this session
+  const roleChampsRef = useRef(roleChamps);
   const champRef = useRef(champ);
   const roleRef  = useRef(currentRole);
   const classRef = useRef(openClass);
@@ -1001,6 +1035,7 @@ useEffect(() => {
   useEffect(() => { oppOverrideRef.current = oppOverride; }, [oppOverride]);
   useEffect(() => { preHoverOnRef.current = preHoverOn; }, [preHoverOn]);
   useEffect(() => { champRef.current = champ; }, [champ]);
+  useEffect(() => { roleChampsRef.current = roleChamps; }, [roleChamps]);
   useEffect(() => { roleRef.current = currentRole; }, [currentRole]);
   useEffect(() => { classRef.current = openClass; }, [openClass]);
   useEffect(() => { altRef.current = activeAlt; }, [activeAlt]);
@@ -1032,6 +1067,7 @@ useEffect(() => {
       if (!data || !data.active) {           // reset per-session guards
         preHoverSentRef.current = false;
         autoImportedRef.current = false;
+        roleMemoryUsedRef.current = false;
         // A one-off failed poll mid-select is not the end of the session.
         if (data?.reason !== "unavailable") sessionLiveRef.current = false;
         return;
@@ -1040,6 +1076,22 @@ useEffect(() => {
       // can never show a build from a previous game, and the opponent picked by
       // hand last game (it lasts the whole game, in-game view included).
       if (!sessionLiveRef.current) { sessionLiveRef.current = true; setLastImport(null); setOppOverride(null); }
+
+      // Once the assigned role is known, and before anything is hovered, switch to
+      // the champion last locked in for that role. champRef is set directly because
+      // pre-hover below reads it in this same callback, before React re-renders.
+      // No assigned role (blind pick, ARAM, customs) or no saved pick: unchanged.
+      if (!roleMemoryUsedRef.current && data.assignedPosition) {
+        roleMemoryUsedRef.current = true;
+        const role = POS_ROLE[data.assignedPosition];
+        const saved = role ? CHAMPS.find((c) => c.id === roleChampsRef.current[role]) : null;
+        if (saved && !data.championId && !data.championPickIntent) {
+          champRef.current = saved;
+          roleRef.current = role;
+          setChamp(saved);
+          setActiveRole(role);
+        }
+      }
 
       // Pre-hover the selected champ once, while your pick is still empty,
       // then auto-import its build — unless the champ is banned.
@@ -1068,6 +1120,16 @@ useEffect(() => {
         }
       }
 
+      // Remember a lock-in for its role, but only when this champion has a build
+      // for that role (an off-role pick shouldn't become the role's default).
+      if (data.pickCompleted && data.championId && data.assignedPosition) {
+        const locked = champByKey(data.championId);
+        const role = POS_ROLE[data.assignedPosition];
+        if (locked && role && roleForPosition(locked, data.assignedPosition) === role) {
+          rememberRoleChamp(role, locked.id);
+        }
+      }
+
       if (!csSyncRef.current) return;
 
       // Follow the champion you're hovering / have locked
@@ -1083,7 +1145,7 @@ useEffect(() => {
       }
     });
     return unsub;
-  }, [isDesktop]);
+  }, [isDesktop, rememberRoleChamp]);
 
   const onErr   = (k) => setImgErr(p => ({ ...p, [k]: true }));
   const imgFail = (k) => imgErr[k];
@@ -1965,7 +2027,7 @@ useEffect(() => {
                 champImg={champImg} colours={igColours}
                 skills={{ max: skillOrderOf(igChamp.dd, igRoleData, igAlt),
                   seq: skillSequenceOf(igChamp.dd, igRoleData, igAlt), noUlt: NO_ULT.has(igChamp.dd) }}
-                spells={spellsFor(igChamp.dd, igRole)}
+                spells={igAlt?.spells || spellsFor(igChamp.dd, igRole)}
                 width={winW}
                 feedback={
                   <FeedbackBubble S={S} appVersion={appVersion} patch={GAME_PATCH} champ={igChamp.display} role={igRole}
@@ -2060,7 +2122,27 @@ useEffect(() => {
                     {settingToggle({ label:"Auto-sync", on:csSync, onClick:() => setCsSync(v => !v),
                       desc:"Follow the champion you hover / lock and auto-match the enemy laner." })}
                     {settingToggle({ label:"Pre-hover", on:preHoverOn, onClick:() => setPreHoverOn(v => !v),
-                      desc:"Auto-hover your selected champion when champ select opens, then import its build." })}
+                      desc:"Hover your last pick for your role (or the selected champion) when champ select opens, then import its build." })}
+                    {ROLE_ORDER.some((r) => roleChamps[r]) && (
+                      <>
+                        <div style={{ fontSize:"9px", letterSpacing:"2px", color:S.goldDim,
+                          textTransform:"uppercase", margin:"14px 0 8px" }}>Last pick per role</div>
+                        {ROLE_ORDER.filter((r) => roleChamps[r]).map((r) => (
+                          <div key={r} style={{ display:"flex", alignItems:"center", gap:"10px",
+                            padding:"5px 2px", fontSize:"12px", color:"#e7e2d4" }}>
+                            <span style={{ width:"58px", color:"#8a9096" }}>{r}</span>
+                            <span style={{ flex:1, minWidth:0 }}>
+                              {CHAMPS.find((c) => c.id === roleChamps[r])?.display}
+                            </span>
+                            <button type="button" onClick={() => forgetRoleChamp(r)} className="frge-pill"
+                              aria-label={`Clear ${r}`}
+                              style={{ cursor:"pointer", borderRadius:"20px", padding:"3px 10px",
+                                fontSize:"10.5px", background:"none", color:"#c9c3b3",
+                                border:"1px solid rgba(255,255,255,.15)" }}>Clear</button>
+                          </div>
+                        ))}
+                      </>
+                    )}
 
                     <div style={{ fontSize:"9px", letterSpacing:"2px", color:S.goldDim,
                       textTransform:"uppercase", margin:"14px 0 8px" }}>Updates</div>

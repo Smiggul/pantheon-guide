@@ -28,6 +28,34 @@ export default {
   id:"annie", display:"Annie", dd:"Annie",
   color:"#5a1a1a", glow:"#f06060",
   lanes:["Mid","Support"],
+  altBuilds:{
+    Mid:[{
+      // Research (2026-11-30): Skill Capped, "The MOST OP Off Meta Strategies to CLIMB FAST For End of Season 16"
+      //   (30 Nov 2026), Mid chapter (6:38-8:47). Sourced from the narration: Malignance first, then Hextech Rocketbelt
+      //   and Rylai's Crystal Scepter (auto-captioned "riize"; "with Rylai's ticking you stick onto your target"),
+      //   Deathfire Touch, Flash + Ghost instead of Ignite. lolalytics 16.23 Emerald+ (Deathfire Touch filter, 11,035
+      //   of ~77,000 Annie Mid games, 54.6% WR vs 54.0% overall): Malignance first 78%, Rocketbelt the top second item
+      //   (25.7%), Rylai's second 7.1% / third 7.6%; Ghost is only 9.9% of these games (57.7% WR; Ignite 52.0%).
+      //   Rune rows filled from that filter: Manaflow Band 84.7%, Celerity 68.3%, Scorch 79.5%; Precision secondary
+      //   Legend: Haste 59.0% + Cut Down 59.4%; shards Attack Speed 63.8%, Health (scaling) 69.5%, Health 69.3%.
+      //   Not used: the video's claim that Tibbers' health scales with Annie's bonus health (26.22 buff); Riot's 16.23
+      //   R tooltip doesn't state Tibbers' health, so it stays out of the player text.
+      label:"Ghost skirmisher", tag:"off-meta",
+      corePath:"Malignance  ›  Sorcerer's Shoes  ›  Hextech Rocketbelt  ›  Rylai's Crystal Scepter",
+      coreNote:"A build that keeps threatening while Flash is down. Rocketbelt's dash is your engage on a short cooldown, and Ghost with Rylai's slow lets you catch and stay on targets that would outrange Annie. Look for skirmishes instead of waiting for one Flash-Tibbers play.",
+      spells:["Flash","Ghost"],
+      runes:{ keystone:"Deathfire Touch", primary:"Sorcery", primaryRunes:["Manaflow Band","Celerity","Scorch"], secondary:"Precision", secondaryRunes:["Legend: Haste","Cut Down"], shards:["Attack Speed","Health (scaling)","Health"], reason:"Deathfire Touch rewards staying in the fight rather than one burst. Celerity makes Ghost's speed stronger, Manaflow Band and Scorch cover lane, and Legend: Haste with Cut Down keep the skirmish going." },
+      sideItems:["Liandry's Torment","Shadowflame","Zhonya's Hourglass","Stormsurge","Void Staff","Banshee's Veil"],
+      playTips:{
+        source:"Skill Capped, \"The MOST OP Off Meta Strategies to CLIMB FAST For End of Season 16\" (30 Nov 2026).",
+        tips:[
+          { phase:"Mid game", text:"With Flash down, you can still start fights: Rocketbelt to engage, Ghost to chase." },
+          { phase:"Mid game", text:"Ghost covers Annie's short range. Use it to catch up to mobile or long-range targets, then Rylai's keeps them slowed." },
+          { phase:"Mid game", text:"You can still find Flash-Tibbers picks; this build just stays useful between them." },
+        ],
+      },
+    }],
+  },
   roles:{
     Mid:{
       bans:["Xerath","Ziggs","Syndra"], replacements:["Lux","Syndra","Vex"],
