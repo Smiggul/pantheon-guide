@@ -38,9 +38,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import fs from "node:fs";
 import path from "node:path";
-import zlib from "node:zlib";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mainObject } from "./lolalytics-page.mjs";
+import { LANE, slug, fetchPage, fetchStats as stats, isFresh, throttled, rolePageUrl, vsPageUrl } from "./lolalytics-fetch.mjs";
+import { selectPairs, COVER, MIN_PAIR } from "./matchup-pairs.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const argv = process.argv.slice(2);
@@ -52,12 +53,7 @@ const WINDOW = positional[0] || "30";
 const MAX_AGE_DAYS = Number(opt("--max-age", 7));
 const OFFLINE = flag("--offline");
 
-const LANE = { Top: "top", Jungle: "jungle", Mid: "middle", Bot: "bottom", Support: "support" };
 const LANERS = new Set(["Top", "Mid", "Bot"]);
-const SLUG = { MonkeyKing: "wukong" };
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
-const COVER = 0.8;          // opponents making up this share of the role's games
-const MIN_PAIR = 300;       // games against one opponent before its start is trusted
 const MIN_ROLE = 1000;      // games on the champion-role before its own start is trusted
 const ALT_MIN_PICK = 3;     // an alternative start needs this share of the role's games
 const KEEP_ROWS = 12;       // start-set rows kept per page in the cache extract
@@ -89,9 +85,7 @@ if (flag("--file")) {
 const CACHE = path.join(ROOT, ".scratch", "starts", "cache", WINDOW);
 fs.mkdirSync(path.join(CACHE, "role"), { recursive: true });
 fs.mkdirSync(path.join(CACHE, "vs"), { recursive: true });
-const fresh = (file) => fs.existsSync(file) && (Date.now() - fs.statSync(file).mtimeMs) / 864e5 <= MAX_AGE_DAYS;
-const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const stats = { cached: 0, fetched: 0, failed: 0 };
+const fresh = (file) => isFresh(file, MAX_AGE_DAYS);
 
 async function getPage(kind, key, url, lane) {
   const json = path.join(CACHE, kind, `${key}.json`);
@@ -99,41 +93,13 @@ async function getPage(kind, key, url, lane) {
     stats.cached++;
     return JSON.parse(fs.readFileSync(json, "utf8"));
   }
-  // A raw page already on disk (fresh) is re-parsed without downloading again.
-  const gz = path.join(CACHE, kind, `${key}.html.gz`);
-  if (fresh(gz) || (OFFLINE && fs.existsSync(gz))) {
-    const ex = extract(zlib.gunzipSync(fs.readFileSync(gz)).toString("utf8"), lane);
-    if (ex) { fs.writeFileSync(json, JSON.stringify(ex)); stats.cached++; return ex; }
-  }
-  if (OFFLINE) { stats.failed++; return null; }
-  for (let attempt = 0; attempt < 4; attempt++) {
-    try {
-      const res = await fetch(url, { headers: { "user-agent": UA } });
-      if (res.status === 429 || res.status >= 500) { await sleep(15000 * (attempt + 1)); continue; }
-      if (!res.ok) break;
-      const html = await res.text();
-      const ex = extract(html, lane);
-      if (!ex) { await sleep(2000); continue; }
-      fs.writeFileSync(gz, zlib.gzipSync(html));
-      fs.writeFileSync(json, JSON.stringify(ex));
-      stats.fetched++;
-      return ex;
-    } catch { await sleep(3000); }
-  }
-  stats.failed++;
-  return null;
-}
-
-// Runs jobs a few at a time with a pause between rounds, so the site is not hammered.
-async function throttled(jobs, fn, label) {
-  const out = new Array(jobs.length);
-  for (let i = 0; i < jobs.length; i += 3) {
-    const before = stats.fetched;
-    await Promise.all(jobs.slice(i, i + 3).map(async (j, k) => { out[i + k] = await fn(j); }));
-    if (stats.fetched > before) await sleep(600);
-    if ((i / 3) % 40 === 0) console.error(`${label} ${Math.min(i + 3, jobs.length)}/${jobs.length}`);
-  }
-  return out;
+  // The raw page (cached or downloaded) is parsed down to the few fields this helper needs.
+  const html = await fetchPage(url, path.join(CACHE, kind, `${key}.html.gz`),
+    { maxAgeDays: MAX_AGE_DAYS, offline: OFFLINE, validate: (h) => !!extract(h, lane) });
+  if (!html) return null;
+  const ex = extract(html, lane);
+  fs.writeFileSync(json, JSON.stringify(ex));
+  return ex;
 }
 
 // ── Items: Riot's full item.json for the bundled patch (names, gold, maps) ──
@@ -163,12 +129,11 @@ function decode(key) {
 const { CHAMPS } = await import(pathToFileURL(path.join(ROOT, "src", "data", "champs", "index.js")).href);
 const { CHAMP_KEYS } = await import(pathToFileURL(path.join(ROOT, "src", "data", "lcuData.js")).href);
 const DD_BY_KEY = Object.fromEntries(Object.entries(CHAMP_KEYS).map(([dd, k]) => [k, dd]));
-const slug = (dd) => SLUG[dd] || dd.toLowerCase();
 
 const roles = CHAMPS.flatMap((c) => Object.keys(c.roles || {}).map((role) => ({ dd: c.dd, role })));
 const rolePages = await throttled(roles, ({ dd, role }) =>
   getPage("role", `${slug(dd)}_${LANE[role]}`,
-    `https://lolalytics.com/lol/${slug(dd)}/build/?lane=${LANE[role]}&tier=emerald_plus&patch=${WINDOW}`, LANE[role]),
+    rolePageUrl(dd, role, "emerald_plus", WINDOW), LANE[role]),
 "build pages");
 
 // Which opponents each laner role needs a matchup page for.
@@ -178,15 +143,9 @@ roles.forEach((r, i) => {
   r.page = p && p.lane === LANE[r.role] && p.n >= MIN_ROLE ? p : null;
   r.opps = [];
   if (!r.page || !LANERS.has(r.role) || !r.page.enemy) return;
-  const list = [...r.page.enemy].filter(([cid]) => DD_BY_KEY[cid] && DD_BY_KEY[cid] !== r.dd).sort((a, b) => b[1] - a[1]);
-  const total = list.reduce((s, [, n]) => s + n, 0);
-  let run = 0;
-  for (const [cid, n] of list) {
-    if (run >= COVER * total) break;
-    run += n;
-    if (n < MIN_PAIR) break;   // sorted by games: nothing further down qualifies either
-    r.opps.push(DD_BY_KEY[cid]);
-    pairs.push({ r, foe: DD_BY_KEY[cid] });
+  for (const foe of selectPairs(r.page.enemy, DD_BY_KEY, r.dd)) {
+    r.opps.push(foe);
+    pairs.push({ r, foe });
   }
 });
 console.error(`${pairs.length} matchup pages needed`);
@@ -197,8 +156,7 @@ if (flag("--plan")) {
 }
 const pairPages = await throttled(pairs, ({ r, foe }) =>
   getPage("vs", `${slug(r.dd)}_${LANE[r.role]}_vs_${slug(foe)}`,
-    `https://lolalytics.com/lol/${slug(r.dd)}/vs/${slug(foe)}/build/?lane=${LANE[r.role]}&vslane=${LANE[r.role]}&tier=emerald_plus&patch=${WINDOW}`,
-    LANE[r.role]),
+    vsPageUrl(r.dd, r.role, foe, "emerald_plus", WINDOW), LANE[r.role]),
 "matchup pages");
 
 // ── Assemble ─────────────────────────────────────────────────────────────────
