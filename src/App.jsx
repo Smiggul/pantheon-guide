@@ -33,8 +33,8 @@ import { samplePaletteFromUrl } from "./data/samplePalette.js";
 import { inGame as T } from "./theme.js";
 import { Seg, ItemSetCard, SituationalCard, SkillsCard, RunesCard, Finding, EnemyChip, MoreBuilds, VerdictChip } from "./ForgeCards.jsx";
 import { champColours, layoutOf, LANE, card as cardStyle, h2 as h2Style, head as headStyle, textBtn } from "./forgeStyle.js";
-import { loadMatchupData, dynamicRunesFor, matchupFor } from "./data/matchupData.js";
-import { laneTeamBuild } from "./data/laneTeamBuild.js";
+import { loadMatchupData, dynamicRunesFor, matchupFor, runeResetKey } from "./data/matchupData.js";
+import { laneTeamBuild, liveEnemies as liveEnemyDds } from "./data/laneTeamBuild.js";
 import { buildOptions, LANE_TEAM_KEY } from "./data/buildOptions.js";
 import { bracketForTiers } from "./data/rankBracket.js";
 
@@ -529,6 +529,9 @@ export default function App() {
   // render); both refreshed on every champ-select update below.
   const enemiesRef = useRef([]);
   const [csEnemyDds, setCsEnemyDds] = useState([]);
+  // Declared up here because the Vs lane & team build below reads them.
+  const [csState, setCsState]   = useState(null);   // last session summary from main
+  const [csFrozen, setCsFrozen] = useState(null);   // last locked matchup, kept on screen in-game
   const [rankBracket, setRankBracket] = useState("high");
   useEffect(() => { let live = true; loadMatchupData().then((d) => { if (live) setMatchupData(d); }); return () => { live = false; }; }, []);
   const openClass = (foeChamp && classOf(foeChamp.dd)) || classPick;
@@ -752,7 +755,7 @@ useEffect(() => {
   // "Vs lane & team" (src/data/laneTeamBuild.js): selected as altBuildIdx -2, offered
   // once the lane opponent is known; shaped like an alternate for everything below.
   const LANE_TEAM_IDX = Number(LANE_TEAM_KEY);
-  const laneTeam = laneTeamBuild({ champ, role: currentRole, foe: foeChamp, enemies: csEnemyDds, mode,
+  const laneTeam = laneTeamBuild({ champ, role: currentRole, foe: foeChamp, enemies: liveEnemyDds({ csState, csFrozen, enemies: csEnemyDds }), mode,
     bracket: rankBracket, data: matchupData, enemyClass: openClass });
   // Without a lane opponent the Vs lane & team tab is gone, so the main build shows.
   const buildIdx = altBuildIdx === LANE_TEAM_IDX && !laneTeam ? -1 : altBuildIdx;
@@ -809,7 +812,8 @@ useEffect(() => {
   const dynRunes = dynamicRunesFor({ dd: champ.dd, role: currentRole, foeDd: foeChamp?.dd, bracket: rankBracket,
     data: matchupData, staticPage: baseRunes, override: matchupRunes, isAlt: !!activeAlt });
   const recommendedRunes = dynRunes.page;
-  const dynRunesKey = dynRunes.source === "matchup" ? `${foeChamp?.dd}|${rankBracket}` : "";
+  const dynRunesKey = runeResetKey({ laneTeam: activeAlt?.tag === "laneTeam", source: dynRunes.source,
+    foeDd: foeChamp?.dd, bracket: rankBracket, hasData: !!matchupData });
   const EMPTY_RUNES = { primary: "Precision", keystone: "", primaryRunes: [null, null, null],
     secondary: "", secondaryRunes: [], shards: [null, null, null] };
   const [runeSel, setRuneSel] = useState(EMPTY_RUNES);
@@ -1030,8 +1034,6 @@ useEffect(() => {
   useEffect(() => { setApplyState(null); }, [champ.id, currentRole, openClass, altBuildIdx, matchupFoe]);
 
   // ── Live champ-select sync (desktop) ────────────────────────────────────────
-  const [csState, setCsState]   = useState(null);   // last session summary from main
-  const [csFrozen, setCsFrozen] = useState(null);   // last locked matchup, kept on screen in-game
   const [csSync,  setCsSync]    = useState(true);    // auto-follow hovered/locked champ
   const [preHoverOn, setPreHoverOn] = useState(true); // auto-hover the selected champ, ON by default
   const [csMsg,   setCsMsg]     = useState(null);    // transient hover/status message

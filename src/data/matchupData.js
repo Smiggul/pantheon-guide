@@ -50,3 +50,13 @@ export function dynamicRunesFor({ dd, role, foeDd, bracket, data, staticPage, ov
   if (keystone !== staticPage.keystone) delete page.reason;
   return { page, source: "matchup" };
 }
+
+/**
+ * When the recommended rune page must be re-applied to the editable page: the matchup
+ * page changes with the opponent and bracket, and so does the Vs lane & team build's
+ * (its page reaches the app as an alternate, so the source alone says "static").
+ */
+export function runeResetKey({ laneTeam, source, foeDd, bracket, hasData }) {
+  if (laneTeam) return `lt|${foeDd || ""}|${bracket}|${hasData ? 1 : 0}`;
+  return source === "matchup" ? `${foeDd}|${bracket}` : "";
+}

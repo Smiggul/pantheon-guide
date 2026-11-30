@@ -55,12 +55,19 @@ test("a team damage lean of 4+ pulls its answer into mid game", () => {
   assert.ok(b.leanAnswer, "an armor answer was chosen");
   assert.ok(early.includes(b.leanAnswer), `${b.leanAnswer} in lane or mid game (${early.join(", ")})`);
 });
-test("lane & team without data matches the game plan", () => {
-  const b = laneTeamBuild(args(VOLI, FIORA, { data: null }));
-  assert.equal(b.corePath, VOLI.roles.Top.corePath);
-  assert.deepEqual([b.verdict, b.mode, b.planLine], [null, "behind", null]);
-  assert.equal(b.runes, VOLI.roles.Top.data.SKIRMISHER.runes);
-  assert.equal(laneTeamBuild(args(VOLI, null)), null, "no opponent, no build");
+test("no build without matchup data for the pair (the app stays as today)", () => {
+  assert.equal(laneTeamBuild(args(VOLI, FIORA, { data: null })), null, "no data file");
+  assert.equal(laneTeamBuild(args(VOLI, C("Teemo"))), null, "pair not in the data");
+  assert.equal(laneTeamBuild(args(VOLI, null)), null, "no opponent");
+});
+test("live enemies only while in champ select or in game", async () => {
+  const { liveEnemies } = await import("../../src/data/laneTeamBuild.js");
+  const dds = ["Zed", "Jinx"];
+  assert.deepEqual(liveEnemies({ csState: { active: true }, csFrozen: null, enemies: dds }), dds);
+  assert.deepEqual(liveEnemies({ csState: { active: false, reason: "not-in-select" }, csFrozen: { active: true }, enemies: dds }), dds, "in game");
+  assert.deepEqual(liveEnemies({ csState: { active: false, reason: "not-in-select" }, csFrozen: null, enemies: dds }), [], "after the game");
+  assert.deepEqual(liveEnemies({ csState: { active: false, reason: "no-client" }, csFrozen: { active: true }, enemies: dds }), [], "client closed");
+  assert.deepEqual(liveEnemies({ csState: null, csFrozen: null, enemies: dds }), []);
 });
 test("titles within 24 chars", () => {
   for (const [champ, foe] of [[VOLI, FIORA], [IRELIA, KAYLE], [KAYLE, IRELIA]]) {

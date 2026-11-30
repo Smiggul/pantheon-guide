@@ -43,3 +43,15 @@ test("an alternate keeps its page", () => {
 test("no data keeps the static runes", () => {
   assert.equal(dynamicRunesFor({ ...base, data: null }).page, STATIC);
 });
+
+test("rune reset key: the Vs lane & team build changes key with the opponent and bracket", async () => {
+  const { runeResetKey } = await import("../../src/data/matchupData.js");
+  const a = runeResetKey({ laneTeam: true, source: "static", foeDd: "Fiora", bracket: "high", hasData: true });
+  const b = runeResetKey({ laneTeam: true, source: "static", foeDd: "Camille", bracket: "high", hasData: true });
+  const c = runeResetKey({ laneTeam: true, source: "static", foeDd: "Fiora", bracket: "low", hasData: true });
+  assert.notEqual(a, b);
+  assert.notEqual(a, c);
+  assert.notEqual(runeResetKey({ laneTeam: false, source: "matchup", foeDd: "Fiora", bracket: "high", hasData: true }),
+    runeResetKey({ laneTeam: false, source: "matchup", foeDd: "Camille", bracket: "high", hasData: true }));
+  assert.equal(runeResetKey({ laneTeam: false, source: "static", foeDd: "Fiora", bracket: "high", hasData: true }), "");
+});

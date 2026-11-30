@@ -19,7 +19,16 @@ const RESIST_WHY = /^(armor against their physical damage|magic resist against t
 const split = (p) => String(p || "").split("›").map((s) => s.trim()).filter(Boolean);
 const join = (items) => items.join("  ›  ");
 
-/** null without a lane opponent; else an alternate-shaped build plus verdict, mode and plan line. */
+/**
+ * The enemy team for the lean check: only while in champ select or in the game that
+ * followed it (the app's frozen snapshot); after that the last game's team is stale.
+ */
+export function liveEnemies({ csState, csFrozen, enemies }) {
+  const live = !!csState?.active || (!!csFrozen && !!csState && csState.reason !== "no-client");
+  return live ? enemies || [] : [];
+}
+
+/** null without a lane opponent or matchup data for the pair; else an alternate-shaped build plus verdict, mode and plan line. */
 export function laneTeamBuild({ champ, role, foe, enemies = [], mode = "behind", bracket = "high", data = null, enemyClass = null }) {
   if (!champ || !foe || foe.dd === champ.dd) return null;
   const roleData = champ.roles?.[role] || champ;
@@ -28,6 +37,7 @@ export function laneTeamBuild({ champ, role, foe, enemies = [], mode = "behind",
   const runes = dynamicRunesFor({ dd: champ.dd, role, foeDd: foe.dd, bracket, data, staticPage,
     override: staticPage?.champOverrides?.[foe.display] || null, isAlt: false }).page;
   const m = matchupFor(data, champ.dd, role, foe.dd, bracket);
+  if (!m) return null; // no data for this pair: no extra tab, the app stays as it was
   const verdict = m?.scaling?.verdict || null;
   const outMode = verdict === "fade" ? "ahead" : verdict === "outscale" ? "behind" : mode;
 
