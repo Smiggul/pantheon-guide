@@ -33,6 +33,39 @@ const START_HIDDEN = process.argv.includes("--hidden");
 const LOGIN_ITEM_OPTS = { path: process.execPath, args: ["--hidden"] };
 const isStartupOn = () => app.getLoginItemSettings(LOGIN_ITEM_OPTS).openAtLogin;
 
+// One FRGE.GG at a time. Without this lock two login items (see below) started two
+// copies at logon (2026-11-28): two tray icons, two pollers importing builds into the
+// client. A later launch hands over to the running copy and exits: a manual open shows
+// the window, a --hidden (login) launch stays in the tray. exit(), not quit(): nothing
+// has been set up yet, and quit() would still let whenReady create a window.
+if (!app.requestSingleInstanceLock()) {
+  app.exit(0);
+} else {
+  app.on("second-instance", (_event, argv) => {
+    if (app.isReady() && !argv.includes("--hidden")) showWindow();
+  });
+}
+
+// Early builds ran under Electron's default app name, so their login item was
+// written as "electron.app.Electron"; naming the app FRGE.GG made a second entry
+// ("electron.app.FRGE.GG") and never removed the first, so both launched at logon.
+// Remove the legacy value, but only when it starts this very exe.
+const LEGACY_LOGIN_ITEM = "electron.app.Electron";
+function removeLegacyLoginItem() {
+  if (process.platform !== "win32" || !app.isPackaged) return;
+  try {
+    const { launchItems = [] } = app.getLoginItemSettings(LOGIN_ITEM_OPTS);
+    const ours = (p) => typeof p === "string" && path.resolve(p).toLowerCase() === path.resolve(process.execPath).toLowerCase();
+    for (const item of launchItems) {
+      if (item.name === LEGACY_LOGIN_ITEM && ours(item.path)) {
+        app.setLoginItemSettings({ openAtLogin: false, name: LEGACY_LOGIN_ITEM, path: item.path, args: item.args });
+      }
+    }
+  } catch (err) {
+    console.error("legacy login item cleanup failed:", err);
+  }
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1500,
@@ -476,6 +509,7 @@ app.whenReady().then(() => {
       ? new Response(res.body, { status: res.status, headers: { "Content-Type": type } })
       : res;
   });
+  removeLegacyLoginItem();    // the duplicate login entry from early builds
   createWindow();
   createTray();               // system-tray (hidden-icons) presence
   setInterval(pollChampSelect, 1500); // live champ-select sync + League-launch watch
