@@ -33,6 +33,7 @@ const { buildExport } = await imp("src/data/lcuExport.js");
 const { gamePlan } = await imp("src/data/gamePlan.js");
 const { classOf } = await imp("src/data/champClasses.js");
 const { dynamicRunesFor } = await imp("src/data/matchupData.js");
+const { laneTeamBuild } = await imp("src/data/laneTeamBuild.js");
 
 const ver = fs.readFileSync(path.join(ROOT, "public/ddragon/version.txt"), "utf8").trim();
 const cdn = `https://ddragon.leagueoflegends.com/cdn/${ver}/data/en_US`;
@@ -133,6 +134,23 @@ for (const champ of CHAMPS) {
         const base = alt ? alt.runes : roleData.data?.[cls]?.runes;
         const over = !alt && foe ? base?.champOverrides?.[foe.dd] : null;
         const { champOverrides: _drop, ...basePage } = { ...(base || {}), ...(over || {}) };
+        // The "Vs lane & team" build, in every bracket that has its own data.
+        if (!alt && foe && MATCHUP_DATA?.pairs?.[`${champ.dd}|${role}|${foe.dd}`]) {
+          const seenLT = new Set();
+          for (const bracket of ["low", "mid", "high"]) {
+            for (const mode of ["behind", "ahead"]) {
+              const lt = laneTeamBuild({ champ, role, foe, enemies: [], mode, bracket, data: MATCHUP_DATA, enemyClass: cls });
+              const k = JSON.stringify([lt.corePath, lt.runes, lt.mode]);
+              if (seenLT.has(k)) continue;
+              seenLT.add(k);
+              const where = `${champ.dd} ${role} vs ${foe.dd} "Vs lane & team" ${bracket} ${lt.mode}`;
+              const exp = buildExport(champ, role, cls, lt, lt.runes, null, foe, { mode: lt.mode, enemies: [] });
+              exports++;
+              checkRunes(exp, where);
+              checkItems(exp.itemSet, where);
+            }
+          }
+        }
         for (const [pi, page] of pagesFor(champ, role, foe, alt, over, basePage).entries()) {
           for (const mode of ["behind", "ahead"]) {
             const where = `${champ.dd} ${role}${alt ? ` "${alt.label}"` : ""}${foe ? ` vs ${foe.dd}` : ""} ${mode}${pi ? ` (matchup page ${pi})` : ""}`;

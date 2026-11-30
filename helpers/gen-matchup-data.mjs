@@ -135,7 +135,14 @@ for (const p of pairs) {
   if (d.runes.high) withRunes++;
   if (d.runes.high && d.runes.high.keystone !== staticPage.keystone) switched++;
 }
-const file = { patch: ver.split(".").slice(0, 2).join("."), window: WINDOW, generated: new Date().toISOString().slice(0, 10), tiers: TIERS, pairs: out };
+// Display names for every item id the file uses (the app's item maps are keyed by name).
+const itemJson = JSON.parse(fs.readFileSync(path.join(ROOT, "public", "ddragon", "data", "item.json"), "utf8")).data || {};
+const itemNames = {};
+for (const d of Object.values(out)) for (const slots of Object.values(d.items)) {
+  if (!Array.isArray(slots)) continue;
+  for (const slot of slots) for (const [id] of slot) if (itemJson[id]?.name) itemNames[id] = itemJson[id].name;
+}
+const file = { patch: ver.split(".").slice(0, 2).join("."), window: WINDOW, generated: new Date().toISOString().slice(0, 10), tiers: TIERS, itemNames, pairs: out };
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(file));
 console.log(`pages: ${fetchStats.fetched} downloaded, ${fetchStats.cached} from cache, ${fetchStats.failed} failed`);
