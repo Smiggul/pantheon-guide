@@ -9,6 +9,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
+    "test": "node --test \"helpers/tests/*.test.mjs\"",
     "preview": "vite preview",
     "app": "electron .",
     "app:dev": "electron . --dev",
