@@ -731,14 +731,15 @@ useEffect(() => {
     ? (champ.roles[currentRole] || champ.roles[champ.lanes[0]])
     : champ;
 
-  // Recommended summoner spells for the active champion/role
-  const buildSpells = spellsFor(champ.dd, currentRole);
-
   // ── Alternate / off-meta build overlay ──────────────────────────────────────
   const altList = champ.altBuilds?.[currentRole] || [];
   useEffect(() => { setAltBuildIdx(-1); }, [champ.id, currentRole]);
   useEffect(() => { if (currentRole !== "Jungle") setJungleOpen(false); }, [currentRole]);
   const activeAlt = altBuildIdx >= 0 ? altList[altBuildIdx] : null;
+
+  // Recommended summoner spells: an alternate can name its own pair (a level 1
+  // Exhaust all-in, a Ghost skirmisher); otherwise the champion/role default.
+  const buildSpells = activeAlt?.spells || spellsFor(champ.dd, currentRole);
   const buildCorePath  = corePathFor(activeAlt || activeChampRole, mode); // corePathAhead when Ahead
   const buildCoreNote  = activeAlt ? activeAlt.coreNote  : activeChampRole.coreNote;
   const buildSideItems = activeAlt ? activeAlt.sideItems : activeChampRole.sideItems;
@@ -2026,7 +2027,7 @@ useEffect(() => {
                 champImg={champImg} colours={igColours}
                 skills={{ max: skillOrderOf(igChamp.dd, igRoleData, igAlt),
                   seq: skillSequenceOf(igChamp.dd, igRoleData, igAlt), noUlt: NO_ULT.has(igChamp.dd) }}
-                spells={spellsFor(igChamp.dd, igRole)}
+                spells={igAlt?.spells || spellsFor(igChamp.dd, igRole)}
                 width={winW}
                 feedback={
                   <FeedbackBubble S={S} appVersion={appVersion} patch={GAME_PATCH} champ={igChamp.display} role={igRole}

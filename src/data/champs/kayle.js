@@ -18,6 +18,32 @@ export default {
   id:"kayle", display:"Kayle", dd:"Kayle",
   color:"#5a5a2a", glow:"#f0e080",
   lanes:["Top"],
+  altBuilds:{
+    Top:[{
+      // Research (2026-11-30): Skill Capped, "The MOST OP Off Meta Strategies to CLIMB FAST For End of Season 16"
+      //   (30 Nov 2026), Top chapter (1:44-4:10), with a Challenger coach's Kayle game vs Yone. Sourced from the
+      //   narration: Exhaust, Doran's Blade, Press the Attack with Triumph / Legend: Alacrity / Cut Down, Resolve
+      //   secondary Bone Plating + Unflinching ("very important" over the usual Sorcery secondary), core Nashor's Tooth ->
+      //   Dusk and Dawn -> Rabadon's (the same core as the main build); walk to the top brush at level 1 and use E as an
+      //   auto reset. Kit check (16.23 passive text): Zealous gives 6% attack speed per attack, max 5 stacks, so 30%.
+      //   Shards are the main build's (not given). The coach is not named in the app.
+      label:"Level 1 all-in", tag:"off-meta",
+      corePath:"Nashor's Tooth  ›  Boots of Swiftness  ›  Dusk and Dawn  ›  Rabadon's Deathcap",
+      coreNote:"Win lane at level 1 instead of waiting to scale. Kayle's passive stacks attack speed with every auto, so she out-trades almost anyone in a straight level 1 fight. Exhaust and Bone Plating make sure of it. Same Nashor's, Dusk and Dawn, Rabadon's build after that.",
+      spells:["Flash","Exhaust"],
+      runes:{ keystone:"Press the Attack", primary:"Precision", primaryRunes:["Triumph","Legend: Alacrity","Cut Down"], secondary:"Resolve", secondaryRunes:["Bone Plating","Unflinching"], shards:["Attack Speed","Adaptive Force","Health (scaling)"], reason:"Press the Attack and Legend: Alacrity win the level 1 auto trade; Triumph and Cut Down finish it. Bone Plating blunts their first burst of damage in the all-in, and Unflinching keeps you swinging through crowd control." },
+      sideItems:["Shadowflame","Zhonya's Hourglass","Riftmaker","Void Staff","Wit's End","Guardian Angel"],
+      playTips:{
+        source:"Skill Capped, \"The MOST OP Off Meta Strategies to CLIMB FAST For End of Season 16\" (30 Nov 2026).",
+        tips:[
+          { phase:"Level 1", text:"Start Doran's Blade and walk straight to the top-side brush to find the enemy laner. Don't worry about face-checking." },
+          { phase:"Level 1", text:"Auto, E, auto: E resets your attack, so you deal the most damage in the shortest time. Use Exhaust when they commit." },
+          { phase:"Level 1", text:"If they didn't take Exhaust, you win the fight even harder." },
+          { phase:"Lane", text:"A level 1 kill gets you through the only part of the game where Kayle is weak. Play safe after that and scale." },
+        ],
+      },
+    }],
+  },
   roles:{
     Top:{
       bans:["Darius","Irelia","Riven"], replacements:["Teemo","Gnar","Jax"],

@@ -21,6 +21,13 @@ rolled into a numbered version when a build is cut.
 ### Fixed
 - **Only one FRGE.GG runs at a time.** Opening it again brings up the window that's already running instead of starting a second copy. Some installs started two copies at logon because an old startup entry from early builds was never removed; FRGE.GG now removes it.
 - **Champ select remembers your last pick per role.** Lock in Pantheon as Top and Wukong as Jungle, and your next Jungle game opens on Wukong: pre-hover hovers it and imports its Jungle build. Settings > General lists each role's last pick, with a button to clear it.
+- **Five off-meta setups from Skill Capped's end-of-season video (30 Nov 2026):**
+  - **Kayle Top, "Level 1 all-in":** Exhaust, Press the Attack with a Resolve secondary, and how to win the level 1 fight.
+  - **Annie Mid, "Ghost skirmisher":** Deathfire Touch, Malignance into Rocketbelt and Rylai's, Flash and Ghost.
+  - **Sion Jungle, "Frontline tank":** Sunfire Aegis, Unending Despair, Abyssal Mask. Sion Jungle also gets play tips for the clear and level 6 ganks.
+  - **Ziggs Bot:** play tips for poking, shoving and taking plates.
+  - **Rammus Support:** a new role, built around roaming, with Thornmail and Dead Man's Plate.
+- **Alternate builds can recommend their own summoner spells** (Exhaust for the Kayle all-in, Ghost for Annie).
 
 ## [0.23.5.4] — 2026-11-26
 
