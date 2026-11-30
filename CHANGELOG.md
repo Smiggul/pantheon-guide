@@ -16,6 +16,15 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+### Added
+- **Five off-meta setups from Skill Capped's end-of-season video (30 Nov 2026):**
+  - **Kayle Top, "Level 1 all-in":** Exhaust, Press the Attack with a Resolve secondary, and how to win the level 1 fight.
+  - **Annie Mid, "Ghost skirmisher":** Deathfire Touch, Malignance into Rocketbelt and Rylai's, Flash and Ghost.
+  - **Sion Jungle, "Frontline tank":** Sunfire Aegis, Unending Despair, Abyssal Mask. Sion Jungle also gets play tips for the clear and level 6 ganks.
+  - **Ziggs Bot:** play tips for poking, shoving and taking plates.
+  - **Rammus Support:** a new role, built around roaming, with Thornmail and Dead Man's Plate.
+- **Alternate builds can recommend their own summoner spells** (Exhaust for the Kayle all-in, Ghost for Annie).
+
 ## [0.23.5.4] — 2026-11-26
 
 ### Fixed

@@ -55,6 +55,18 @@ export default {
       bans:["Vayne","Aphelios","Senna"], replacements:["Jinx","Seraphine","Miss Fortune"],
       role:"Off-Meta AP Siege",
       corePath:"Luden's Echo  ›  Shadowflame  ›  Rabadon's Deathcap  ›  Void Staff",
+      // Research (2026-11-30): play pattern from Skill Capped, "The MOST OP Off Meta Strategies to CLIMB FAST For End of
+      //   Season 16" (30 Nov 2026), ADC chapter (8:47-10:46). The video names Teleport as the second spell but gives no
+      //   items or runes, so the build is unchanged and the default spells stay; Teleport is mentioned as an option.
+      playTips:{
+        source:"Skill Capped, \"The MOST OP Off Meta Strategies to CLIMB FAST For End of Season 16\" (30 Nov 2026).",
+        tips:[
+          { phase:"Lane", text:"Q farms from long range, so you keep up in CS even when your support is losing lane." },
+          { phase:"Lane", text:"Poke them under tower, then shove: they can't contest the wave while you chip their health and tower plates." },
+          { phase:"Lane", text:"Teleport as your second spell lets you back for mana and come straight back to keep the pressure on." },
+          { phase:"Mid game", text:"Once their bot tower falls, take plates in mid. Buy a Control Ward and ward one side first; respect mobile mids like Katarina." },
+        ],
+      },
       coreNote:"Bot lane Ziggs is an off-meta siege pick when the enemy comp lacks dive potential — same poke-mage build as Mid, but paired with a full-utility support instead of solo laning. Punishes stationary poke duels; weak if the enemy can force all-ins onto him.",
       sideItems:["Sorcerer's Shoes","Mercury's Treads","Zhonya's Hourglass","Banshee's Veil","Void Staff","Cosmic Drive"],
       data:{

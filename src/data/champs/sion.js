@@ -44,6 +44,22 @@ const SION_SUP_DEFAULT_RUNES = {
 //  SION — Scaling Tank / Splitpush Specialist
 // ══════════════════════════════════════════════════════════════════════════
 
+// Jungle play pattern, shared by the main Jungle build and its tank alternate (HowToPlay
+// shows an alternate's own tips, not the role's). Research (2026-11-30): Skill Capped,
+// "The MOST OP Off Meta Strategies to CLIMB FAST For End of Season 16" (30 Nov 2026), Jungle
+// chapter (4:10-6:38): clear times of 2:41 bot-to-top and 2:35 top-to-bot, W health from
+// large monsters, level 6 R ganks. Kit check (16.23): W passive gives 4 max health per unit
+// kill, 15 for large monsters; R deals 150-450 at rank 1 (up to triple) based on distance.
+const SION_JGL_TIPS = {
+  source:"Skill Capped, \"The MOST OP Off Meta Strategies to CLIMB FAST For End of Season 16\" (30 Nov 2026).",
+  tips:[
+    { phase:"Early game", text:"A clean full clear takes about 2:35 starting top side, 2:41 starting bot side." },
+    { phase:"Early game", text:"Large monsters give 15 permanent health from W, against 4 from a minion, so every clear makes you tankier." },
+    { phase:"Mid game", text:"From level 6, gank with R from out of vision: the further it travels, the harder it hits." },
+    { phase:"Mid game", text:"Pick the target with the fewest escape tools. A dash or blink can dodge R, so aim it at the immobile laner." },
+  ],
+};
+
 export default {
     id:      "sion",
     display: "Sion",
@@ -74,6 +90,19 @@ export default {
         coreNote:"Lethality, no boots. R hits harder the further you charge, so start it from out of sight and land on the backline. Youmuu's speed and Celerity make up for the missing boots. Then Voltaic Cyclosword and Infinity Edge.",
         runes:{ keystone:"Stormraider's Surge", primary:"Sorcery", primaryRunes:["Manaflow Band","Celerity","Gathering Storm"], secondary:"Inspiration", secondaryRunes:["Cash Back","Approach Velocity"], shards:["Attack Speed","Move Speed","Health (scaling)"], reason:"Stormraider's and Celerity pile on speed for the charge. Cash Back speeds up the expensive lethality items." },
         sideItems:["Voltaic Cyclosword","Infinity Edge"],
+      }],
+      Jungle:[{
+        // Research (2026-11-30): the frontline line from the same Skill Capped video ("if your team already has plenty
+        //   of damage, Sunfire rush into Unending Despair and Abyssal Mask"), Grasp keystone. The main Jungle build is the
+        //   video's damage line (Heartsteel, Titanic, Overlord's) in a different order, so it is not repeated as an
+        //   alternate. Sunfire opened under one Sion Jungle game in ten on 26.20; this is a team-comp choice, not the
+        //   common build. Runes are the main Jungle page (Grasp).
+        label:"Frontline tank", tag:"alt",
+        corePath:"Sunfire Aegis  ›  Unending Despair  ›  Abyssal Mask",
+        coreNote:"When your team already has the damage, be the frontline instead. Sunfire Aegis burns while you clear and fight, Unending Despair drains everyone around you in long fights, and Abyssal Mask makes nearby enemies take more magic damage from your team.",
+        runes:{ ...SION_JGL_DEFAULT_RUNES },
+        sideItems:["Plated Steelcaps","Mercury's Treads","Thornmail","Randuin's Omen","Force of Nature","Jak'Sho, The Protean"],
+        playTips: SION_JGL_TIPS,
       }],
     },
 
@@ -494,6 +523,7 @@ export default {
           "Sunfire Aegis","Thornmail","Randuin's Omen",
           "Force of Nature","Jak'Sho, The Protean"
         ],
+        playTips: SION_JGL_TIPS,
 
         data: {
 
