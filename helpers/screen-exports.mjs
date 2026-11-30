@@ -32,6 +32,7 @@ const { CHAMPS } = await imp("src/data/champs/index.js");
 const { buildExport } = await imp("src/data/lcuExport.js");
 const { gamePlan } = await imp("src/data/gamePlan.js");
 const { classOf } = await imp("src/data/champClasses.js");
+const { dynamicRunesFor } = await imp("src/data/matchupData.js");
 
 const ver = fs.readFileSync(path.join(ROOT, "public/ddragon/version.txt"), "utf8").trim();
 const cdn = `https://ddragon.leagueoflegends.com/cdn/${ver}/data/en_US`;
@@ -102,6 +103,20 @@ function checkItems(set, where) {
   }
 }
 
+// Matchup data (gen:matchups): with an opponent and no curated page, the main build
+// imports the matchup page for the player's bracket, so every distinct one is screened.
+const dataFile = path.join(ROOT, "public", "data", "matchup-data.json");
+const MATCHUP_DATA = fs.existsSync(dataFile) ? JSON.parse(fs.readFileSync(dataFile, "utf8")) : null;
+const pagesFor = (champ, role, foe, alt, over, page) => {
+  const out = [page];
+  if (alt || !foe || over || !MATCHUP_DATA) return out;
+  for (const bracket of ["low", "mid", "high"]) {
+    const d = dynamicRunesFor({ dd: champ.dd, role, foeDd: foe.dd, bracket, data: MATCHUP_DATA, staticPage: page, override: null, isAlt: false });
+    if (d.source === "matchup" && !out.some((p) => JSON.stringify(p) === JSON.stringify(d.page))) out.push(d.page);
+  }
+  return out;
+};
+
 const quick = process.argv.includes("--quick");
 const foes = [null, ...(quick ? [] : CHAMPS)];
 let exports = 0;
@@ -117,22 +132,24 @@ for (const champ of CHAMPS) {
         // or the alternate's own page.
         const base = alt ? alt.runes : roleData.data?.[cls]?.runes;
         const over = !alt && foe ? base?.champOverrides?.[foe.dd] : null;
-        const { champOverrides: _drop, ...page } = { ...(base || {}), ...(over || {}) };
-        for (const mode of ["behind", "ahead"]) {
-          const where = `${champ.dd} ${role}${alt ? ` "${alt.label}"` : ""}${foe ? ` vs ${foe.dd}` : ""} ${mode}`;
-          const exp = buildExport(champ, role, cls, alt, page, null, foe, { mode, enemies: [] });
-          exports++;
-          checkRunes(exp, where);
-          checkItems(exp.itemSet, where);
-          // The matchup's one-click rune swaps (what "Apply" imports).
-          if (foe && mode === "behind") {
-            const plan = gamePlan({ champ, roleName: role,
-              roleData: alt ? { ...roleData, corePath: alt.corePath, corePathAhead: alt.corePathAhead, sideItems: alt.sideItems || roleData.sideItems } : roleData,
-              enemyClass: cls, mode, foe, enemies: [], page, curated: !!over });
-            if (plan?.lane?.page) {
-              const swapped = buildExport(champ, role, cls, alt, plan.lane.page, null, foe, { mode, enemies: [] });
-              exports++;
-              checkRunes(swapped, `${where} (matchup swaps)`);
+        const { champOverrides: _drop, ...basePage } = { ...(base || {}), ...(over || {}) };
+        for (const [pi, page] of pagesFor(champ, role, foe, alt, over, basePage).entries()) {
+          for (const mode of ["behind", "ahead"]) {
+            const where = `${champ.dd} ${role}${alt ? ` "${alt.label}"` : ""}${foe ? ` vs ${foe.dd}` : ""} ${mode}${pi ? ` (matchup page ${pi})` : ""}`;
+            const exp = buildExport(champ, role, cls, alt, page, null, foe, { mode, enemies: [] });
+            exports++;
+            checkRunes(exp, where);
+            checkItems(exp.itemSet, where);
+            // The matchup's one-click rune swaps (what "Apply" imports).
+            if (foe && mode === "behind") {
+              const plan = gamePlan({ champ, roleName: role,
+                roleData: alt ? { ...roleData, corePath: alt.corePath, corePathAhead: alt.corePathAhead, sideItems: alt.sideItems || roleData.sideItems } : roleData,
+                enemyClass: cls, mode, foe, enemies: [], page, curated: !!over });
+              if (plan?.lane?.page) {
+                const swapped = buildExport(champ, role, cls, alt, plan.lane.page, null, foe, { mode, enemies: [] });
+                exports++;
+                checkRunes(swapped, `${where} (matchup swaps)`);
+              }
             }
           }
         }

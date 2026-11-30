@@ -34,3 +34,19 @@ export function matchupFor(data, dd, role, foeDd, bracket) {
   const b = BRACKETS.includes(bracket) ? bracket : "high";
   return { runes: resolve(p.runes, b), items: resolve(p.items, b) || [], scaling: resolve(p.scaling, b) };
 }
+
+/**
+ * The main build's rune page: a curated champOverrides page wins (merged over the class
+ * page), then the matchup page for the player's bracket, else the class page. Alternates
+ * keep their own page (it is their identity). source: "override" | "matchup" | "static".
+ */
+export function dynamicRunesFor({ dd, role, foeDd, bracket, data, staticPage, override, isAlt }) {
+  if (isAlt || !staticPage) return { page: staticPage, source: "static" };
+  if (override) return { page: { ...staticPage, ...override }, source: "override" };
+  const m = matchupFor(data, dd, role, foeDd, bracket)?.runes;
+  if (!m) return { page: staticPage, source: "static" };
+  const { keystone, primary, primaryRunes, secondary, secondaryRunes, shards } = m;
+  const page = { ...staticPage, keystone, primary, primaryRunes, secondary, secondaryRunes, shards: shards || staticPage.shards };
+  if (keystone !== staticPage.keystone) delete page.reason;
+  return { page, source: "matchup" };
+}

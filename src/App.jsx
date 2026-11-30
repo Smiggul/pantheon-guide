@@ -33,6 +33,8 @@ import { samplePaletteFromUrl } from "./data/samplePalette.js";
 import { inGame as T } from "./theme.js";
 import { Seg, ItemSetCard, SituationalCard, SkillsCard, RunesCard, Finding, EnemyChip } from "./ForgeCards.jsx";
 import { champColours, layoutOf, LANE, card as cardStyle, h2 as h2Style, head as headStyle, textBtn } from "./forgeStyle.js";
+import { loadMatchupData, dynamicRunesFor } from "./data/matchupData.js";
+import { bracketForTiers } from "./data/rankBracket.js";
 
 // ── Live champ-select lookup maps (LCU numeric championId ↔ app champ) ────────
 const KEY_TO_DD = {};            // riot numeric key -> DDragon id
@@ -517,6 +519,11 @@ export default function App() {
   // recommendation below is computed before that state exists.
   const [matchupFoe,   setMatchupFoe]   = useState(null);
   const foeChamp = matchupFoe ? CHAMPS.find((c) => c.display === matchupFoe) || null : null;
+  // Matchup data (public/data/matchup-data.json, loaded once; null = today's static pages)
+  // and the player's rank bracket from the League client (high without it).
+  const [matchupData, setMatchupData] = useState(null);
+  const [rankBracket, setRankBracket] = useState("high");
+  useEffect(() => { let live = true; loadMatchupData().then((d) => { if (live) setMatchupData(d); }); return () => { live = false; }; }, []);
   const openClass = (foeChamp && classOf(foeChamp.dd)) || classPick;
   // The header's "vs" picker (outside champ select only; in champ select the
   // Enemy team panel is the one place the opponent is chosen). DDragon id.
@@ -778,7 +785,12 @@ useEffect(() => {
   // Only set when an override actually applied, so an opponent with no
   // matchup page never resets the rune page the user may have edited.
   const appliedMatchup = matchupRunes ? matchupFoe : null;
-  const recommendedRunes = matchupRunes ? { ...baseRunes, ...matchupRunes } : baseRunes;
+  // Without a curated page, the matchup data's page for the player's bracket
+  // (src/data/matchupData.js); alternates keep their own page.
+  const dynRunes = dynamicRunesFor({ dd: champ.dd, role: currentRole, foeDd: foeChamp?.dd, bracket: rankBracket,
+    data: matchupData, staticPage: baseRunes, override: matchupRunes, isAlt: !!activeAlt });
+  const recommendedRunes = dynRunes.page;
+  const dynRunesKey = dynRunes.source === "matchup" ? `${foeChamp?.dd}|${rankBracket}` : "";
   const EMPTY_RUNES = { primary: "Precision", keystone: "", primaryRunes: [null, null, null],
     secondary: "", secondaryRunes: [], shards: [null, null, null] };
   const [runeSel, setRuneSel] = useState(EMPTY_RUNES);
@@ -803,7 +815,7 @@ useEffect(() => {
     }
     setRuneSel(pageFrom(recommendedRunes));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [champ.id, currentRole, openClass, altBuildIdx, appliedMatchup]);
+  }, [champ.id, currentRole, openClass, altBuildIdx, appliedMatchup, dynRunesKey]);
 
   // The game plan (gamePlan.js) is computed further down, next to the enemy
   // team it needs; vsApplied tracks its one-click rune swap.
@@ -1682,6 +1694,13 @@ useEffect(() => {
   const vsPickDisplay = vsPick ? DD_TO_CHAMP[vsPick]?.display || null : null;
   const foeDisplayNow = inChampSelect ? csOppDisplay : vsPickDisplay;
   useEffect(() => { setMatchupFoe(foeDisplayNow); }, [foeDisplayNow]);
+  // The player's rank: read at startup and again at each champ select.
+  useEffect(() => {
+    if (!window.frge?.getRank) return;
+    let live = true;
+    window.frge.getRank().then((tiers) => { if (live) setRankBracket(bracketForTiers(tiers).bracket); }).catch(() => {});
+    return () => { live = false; };
+  }, [inChampSelect]);
   useEffect(() => {
     if (!inChampSelect) setOppOverride(null);
   }, [inChampSelect]);
