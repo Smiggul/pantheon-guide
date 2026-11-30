@@ -16,6 +16,9 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+### Added
+- **Champ select remembers your last pick per role.** Lock in Pantheon as Top and Wukong as Jungle, and your next Jungle game opens on Wukong: pre-hover hovers it and imports its Jungle build. Settings > General lists each role's last pick, with a button to clear it.
+
 ## [0.23.5.4] — 2026-11-26
 
 ### Fixed
