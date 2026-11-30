@@ -86,3 +86,9 @@ test("compactBrackets stores a bracket equal to the next one up as that bracket'
   assert.deepEqual(c.items, { low: [[1]], mid: "high", high: [[2]] });
   assert.deepEqual(c.scaling, { low: "mid", mid: "high", high: null });
 });
+test("compactBrackets: rune pages that differ only in the bracket they were decided in are equal", async () => {
+  const { compactBrackets } = await import("../matchup/pair-data.mjs");
+  const page = (bracket) => ({ keystone: "Lethal Tempo", primaryRunes: ["Triumph"], bracket });
+  const c = compactBrackets({ runes: { low: page("low"), mid: page("mid"), high: page("high") }, items: { low: null, mid: null, high: null }, scaling: { low: null, mid: null, high: null } });
+  assert.deepEqual(c.runes, { low: "mid", mid: "high", high: { keystone: "Lethal Tempo", primaryRunes: ["Triumph"] } });
+});

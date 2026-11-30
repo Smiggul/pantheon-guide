@@ -92,11 +92,18 @@ export function pairData({ vsByTier, roleByTier, staticPage, trees, runeNames })
 /**
  * Shrinks the shipped file: a bracket whose value equals the next bracket up's (usually a
  * fallback) is stored as that bracket's name ("mid" / "high"). src/data/matchupData.js
- * resolves the references.
+ * resolves the references. A rune page's `bracket` (where its keystone was decided) is
+ * generator-only and is dropped, so fallback pages compare equal.
  */
+const shipped = (field, v) => {
+  if (field !== "runes" || !v || typeof v !== "object") return v;
+  const { bracket: _b, ...page } = v; // eslint-disable-line no-unused-vars
+  return page;
+};
 export function compactBrackets(d) {
   const out = {};
-  for (const [field, byB] of Object.entries(d)) {
+  for (const [field, raw] of Object.entries(d)) {
+    const byB = { low: shipped(field, raw.low), mid: shipped(field, raw.mid), high: shipped(field, raw.high) };
     out[field] = { high: byB.high };
     out[field].mid = JSON.stringify(byB.mid) === JSON.stringify(byB.high) ? "high" : byB.mid;
     out[field].low = JSON.stringify(byB.low) === JSON.stringify(byB.mid) ? "mid" : byB.low;
