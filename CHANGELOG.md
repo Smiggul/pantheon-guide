@@ -16,6 +16,9 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+### Fixed
+- **Only one FRGE.GG runs at a time.** Opening it again brings up the window that's already running instead of starting a second copy. Some installs started two copies at logon because an old startup entry from early builds was never removed; FRGE.GG now removes it.
+
 ## [0.23.5.4] — 2026-11-26
 
 ### Fixed
