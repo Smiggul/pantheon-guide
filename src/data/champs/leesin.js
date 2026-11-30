@@ -21,15 +21,6 @@ export default {
   id:"leesin", display:"Lee Sin", dd:"LeeSin",
   color:"#c9a24b", glow:"#f1c40f",
   altBuilds:{
-    Jungle:[{
-      label:"Sundered Sky", tag:"alt",
-      corePath:"Eclipse  ›  Sundered Sky  ›  Death's Dance  ›  Guardian Angel",
-      // Research (2026-10-26, 16.21): the main build until this date. Eclipse > Sundered Sky is 19.7% of 108,699 lolalytics
-      //   Emerald+ first-two pairs (Black Cleaver 32.2%); OP.GG core Eclipse > Sundered Sky > Death's Dance 7.7%.
-      coreNote:"Sundered Sky second for its crit-heal when you need to win longer skirmishes rather than shred a tank.",
-      runes:{...LEESIN_JGL_DEFAULT_RUNES},
-      sideItems:["Black Cleaver","Plated Steelcaps","Mercury's Treads","Maw of Malmortius","Sterak's Gage","Randuin's Omen"],
-    }],
   },
   lanes:["Jungle"],
   roles:{

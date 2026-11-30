@@ -30,26 +30,6 @@ export default {
   // Off-meta alt: the lethality/tempo Hail of Blades page. Researched 2026-09-03
   // against lolalytics (26.17) + creator VODs — see coreNote for the honest numbers.
   altBuilds:{
-    Top: [{
-      label: "Hail of Blades (Lethality)",
-      tag: "alt",
-      corePath: "Stridebreaker  ›  Youmuu's Ghostblade  ›  The Collector  ›  Sterak's Gage",
-      // Research: Streamer VODs running it (TheBausffs among them) build exactly this Stridebreaker into Youmuu's into
-      //   Collector line. On patch 26.17 lolalytics puts Hail of Blades Sett Top at roughly 48% over ~800 games at
-      //   a 0.05% pick rate, versus ~50-52% for the standard Conqueror/Stridebreaker build across ~77k games:
-      //   about 2-4 points worse with a tiny sample behind it.
-      coreNote: "An off-meta novelty, not a second meta build: it wins about 2-4 points less than the standard build. Hail of Blades trades the juggernaut identity for early burst-and-roam tempo. Stridebreaker still opens, since its slow is non-negotiable for landing W, then Youmuu's and The Collector turn the Hail of Blades window into assassin-grade damage on squishies. Take it for the playstyle and the surprise factor in a snowball lane, not because it wins more.",
-      runes: {
-        keystone: "Hail of Blades",
-        primary: "Domination",
-        primaryRunes: ["Taste of Blood", "Grisly Mementos", "Relentless Hunter"],
-        secondary: "Precision",
-        secondaryRunes: ["Triumph", "Legend: Alacrity"],
-        shards: ["Attack Speed", "Adaptive Force", "Health (scaling)"],
-        reason: "Hail of Blades front-loads three rapid autos the instant you commit, which on Sett is unusually strong because his passive (Pit Grit) alternates empowered attacks and his Q resets the auto timer — the burst window lands Q, two empowered hits and the E pull before the enemy can react. Taste of Blood over Sudden Impact deliberately — Nightblue TV tested both Sudden Impact and Cheap Shot across seven games and rated them poor on Sett (his E is a pull, not a true dash, so Sudden Impact procs unreliably), while rating Hail of Blades itself highly. Relentless Hunter turns the roam tempo this build wants into map pressure, which is the one thing that offsets Sett's weak gank pattern. Precision secondary keeps Triumph's kill sustain and the attack speed his chain needs.",
-      },
-      sideItems: ["Plated Steelcaps", "Ionian Boots of Lucidity", "Serylda's Grudge", "Black Cleaver", "Death's Dance", "Edge of Night", "Overlord's Bloodmail", "Maw of Malmortius"],
-    }],
     Jungle: [{
       label: "Hail of Blades (Lethality)",
       tag: "alt",
