@@ -82,7 +82,10 @@ function parseOpgg(html, role) {
   const text = html.replace(/\\"/g, '"').replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
   const re = new RegExp(`"name":"([^"]+)","image_url":"[^"]*","positionName":"${OPGG_ROLE[role]}","positionWinRate":([\\d.]+),"positionPickRate":([\\d.]+)`, "g");
   const rows = new Map();
-  for (const m of text.matchAll(re)) if (!rows.has(m[1])) rows.set(m[1], { wr: +m[2], pr: +m[3] });
+  for (const m of text.matchAll(re)) {
+    const wr = +m[2], pr = +m[3];
+    if (!rows.has(m[1]) && Number.isFinite(wr) && Number.isFinite(pr) && wr <= 100 && pr <= 100) rows.set(m[1], { wr, pr });
+  }
   const ver = {};
   for (const m of text.matchAll(/meta\/images\/lol\/(\d+)\.(\d+)\.\d+\//g)) {
     const k = `${+m[1] + 10}.${m[2]}`;
