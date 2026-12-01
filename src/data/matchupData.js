@@ -53,7 +53,7 @@ export function dynamicRunesFor({ dd, role, foeDd, bracket, data, staticPage, ov
 
 /**
  * When the recommended rune page must be re-applied to the editable page: the matchup
- * page changes with the opponent and bracket, and so does the Vs lane & team build's
+ * page changes with the opponent and bracket, and so does the FRGE-Optimal build's
  * (its page reaches the app as an alternate, so the source alone says "static").
  */
 export function runeResetKey({ laneTeam, source, foeDd, bracket, hasData }) {

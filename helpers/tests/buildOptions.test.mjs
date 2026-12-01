@@ -13,7 +13,7 @@ const ALTS = [
 test("build options without alts", () => {
   assert.deepEqual(buildOptions([], false, "Standard"), { tabs: [{ key: MAIN_KEY, label: "Standard" }], groups: [] });
   const withFoe = buildOptions([], true, "Standard");
-  assert.deepEqual(withFoe.tabs.map((t) => t.label), ["Standard", "Vs lane & team"]);
+  assert.deepEqual(withFoe.tabs.map((t) => t.label), ["Standard", "FRGE-Optimal"]);
   assert.equal(withFoe.tabs[1].key, LANE_TEAM_KEY);
   assert.deepEqual(withFoe.groups, []);
 });

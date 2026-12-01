@@ -36,7 +36,7 @@ import { champColours, layoutOf, LANE, card as cardStyle, h2 as h2Style, head as
 import { loadMatchupData, dynamicRunesFor, matchupFor, runeResetKey } from "./data/matchupData.js";
 import { laneTeamBuild, liveEnemies as liveEnemyDds } from "./data/laneTeamBuild.js";
 import { buildOptions, LANE_TEAM_KEY } from "./data/buildOptions.js";
-import { bracketForTiers } from "./data/rankBracket.js";
+import { bracketForTiers, clientUp, readRank } from "./data/rankBracket.js";
 
 // ── Live champ-select lookup maps (LCU numeric championId ↔ app champ) ────────
 const KEY_TO_DD = {};            // riot numeric key -> DDragon id
@@ -525,11 +525,11 @@ export default function App() {
   // and the player's rank bracket from the League client (high without it).
   const [matchupData, setMatchupData] = useState(null);
   // The enemy team's locked picks (DDragon ids) for the game plan in the export
-  // (a ref, read by the auto-import) and the Vs lane & team build (state, read in
+  // (a ref, read by the auto-import) and the FRGE-Optimal build (state, read in
   // render); both refreshed on every champ-select update below.
   const enemiesRef = useRef([]);
   const [csEnemyDds, setCsEnemyDds] = useState([]);
-  // Declared up here because the Vs lane & team build below reads them.
+  // Declared up here because the FRGE-Optimal build below reads them.
   const [csState, setCsState]   = useState(null);   // last session summary from main
   const [csFrozen, setCsFrozen] = useState(null);   // last locked matchup, kept on screen in-game
   const [rankBracket, setRankBracket] = useState("high");
@@ -752,15 +752,15 @@ useEffect(() => {
   const altList = champ.altBuilds?.[currentRole] || [];
   useEffect(() => { setAltBuildIdx(-1); }, [champ.id, currentRole]);
   useEffect(() => { if (currentRole !== "Jungle") setJungleOpen(false); }, [currentRole]);
-  // "Vs lane & team" (src/data/laneTeamBuild.js): selected as altBuildIdx -2, offered
+  // "FRGE-Optimal" (src/data/laneTeamBuild.js): selected as altBuildIdx -2, offered
   // once the lane opponent is known; shaped like an alternate for everything below.
   const LANE_TEAM_IDX = Number(LANE_TEAM_KEY);
   const laneTeam = laneTeamBuild({ champ, role: currentRole, foe: foeChamp, enemies: liveEnemyDds({ csState, csFrozen, enemies: csEnemyDds }), mode,
     bracket: rankBracket, data: matchupData, enemyClass: openClass });
-  // Without a lane opponent the Vs lane & team tab is gone, so the main build shows.
+  // Without a lane opponent the FRGE-Optimal tab is gone, so the main build shows.
   const buildIdx = altBuildIdx === LANE_TEAM_IDX && !laneTeam ? -1 : altBuildIdx;
   const activeAlt = buildIdx === LANE_TEAM_IDX ? laneTeam : buildIdx >= 0 ? altList[buildIdx] : null;
-  // The Vs lane & team build orders itself by who outscales whom (its own mode);
+  // The FRGE-Optimal build orders itself by who outscales whom (its own mode);
   // every other build follows the Ahead / Even-Behind switch.
   const buildMode = activeAlt?.tag === "laneTeam" ? activeAlt.mode : mode;
   // Who outscales whom in this lane, at the player's rank (matchup data).
@@ -1716,13 +1716,16 @@ useEffect(() => {
   const vsPickDisplay = vsPick ? DD_TO_CHAMP[vsPick]?.display || null : null;
   const foeDisplayNow = inChampSelect ? csOppDisplay : vsPickDisplay;
   useEffect(() => { setMatchupFoe(foeDisplayNow); }, [foeDisplayNow]);
-  // The player's rank: read at startup and again at each champ select.
+  // The player's rank: read as soon as the League client is up (retried while it logs
+  // in), and again at each champ select. A failed read keeps the last bracket.
+  const leagueUp = clientUp(csState);
   useEffect(() => {
-    if (!window.frge?.getRank) return;
+    if (!leagueUp || !window.frge?.getRank) return;
     let live = true;
-    window.frge.getRank().then((tiers) => { if (live) setRankBracket(bracketForTiers(tiers).bracket); }).catch(() => {});
+    readRank(() => window.frge.getRank(), { isLive: () => live })
+      .then((tiers) => { if (live && tiers) setRankBracket(bracketForTiers(tiers).bracket); });
     return () => { live = false; };
-  }, [inChampSelect]);
+  }, [leagueUp, inChampSelect]);
   useEffect(() => {
     if (!inChampSelect) setOppOverride(null);
   }, [inChampSelect]);
@@ -2806,7 +2809,7 @@ useEffect(() => {
         const vsClass = vsChamp ? classOf(vsChamp.dd) : null;
         const clsLabel = (c) => (c ? c.charAt(0) + c.slice(1).toLowerCase().replace(/_/g, " ") : "");
         const buildOpts = buildOptions(altList, !!laneTeam, activeChampRole.buildLabel || "Standard");
-        // The verdict shown: the Vs lane & team build's own, else the lane's.
+        // The verdict shown: the FRGE-Optimal build's own, else the lane's.
         const verdict = activeAlt?.tag === "laneTeam" ? activeAlt : laneScaling;
         const importLabel = applyState === "sending" ? "Importing…"
           : applyState?.ok ? "Imported"
@@ -2981,7 +2984,7 @@ useEffect(() => {
 
             <Finding notes={notes} style={wideL ? undefined : { marginTop:"10px", fontSize:"14px", lineHeight:"20px" }} />
 
-            {/* the builds: two tabs (main, Vs lane & team), the alternates behind "More builds" */}
+            {/* the builds: two tabs (main, FRGE-Optimal), the alternates behind "More builds" */}
             {(buildOpts.tabs.length > 1 || buildOpts.groups.length > 0 || verdict?.verdict) && (
               <div style={{ display:"flex", alignItems:"center", gap:"12px", marginTop: wideL ? "12px" : "10px", minWidth:0, flexWrap:"wrap" }}>
                 <span style={{ color:T.faint, fontSize:"13px", flex:"none" }}>Build</span>

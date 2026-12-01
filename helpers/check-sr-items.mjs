@@ -81,7 +81,7 @@ START_SETS.forEach((set, i) => {
   for (const n of set) note(Array.isArray(n) ? n[0] : n, `start set ${i} (${at})`);
 });
 
-// The matchup data's items (gen:matchups) reach the "Vs lane & team" build's item set.
+// The matchup data's items (gen:matchups) reach the "FRGE-Optimal" build's item set.
 const matchupFile = path.join(ROOT, "public", "data", "matchup-data.json");
 if (fs.existsSync(matchupFile)) {
   const { itemNames } = JSON.parse(fs.readFileSync(matchupFile, "utf8"));

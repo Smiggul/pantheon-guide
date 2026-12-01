@@ -26,7 +26,7 @@ const split = (p) => p.split("›").map((s) => s.trim());
 
 test("fade puts damage first", () => {
   const b = laneTeamBuild(args(VOLI, FIORA));
-  assert.equal(b.label, "Vs lane & team");
+  assert.equal(b.label, "FRGE-Optimal");
   assert.equal(b.verdict, "fade");
   assert.equal(b.turnMinute, 35);
   assert.equal(b.mode, "ahead"); // gamePlan's damage-first order, defensive answers last
@@ -78,4 +78,10 @@ test("titles within 24 chars", () => {
       for (const blk of exp.itemSet.blocks) assert.ok(blk.type.length <= 24, `"${blk.type}"`);
     }
   }
+});
+test("the rune page reaches the client as \"FRGE-Optimal <champion>\"", () => {
+  const b = laneTeamBuild(args(VOLI, FIORA));
+  const exp = buildExport(VOLI, "Top", "SKIRMISHER", b, b.runes, null, FIORA, { mode: b.mode });
+  assert.equal(exp.runePage.name, "FRGE-Optimal Volibear");
+  assert.ok(exp.itemSet.title.startsWith("FRGE.GG"), "item sets keep the prefix main.cjs replaces by");
 });

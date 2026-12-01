@@ -31,3 +31,27 @@ test("null is high", () => {
 test("rankTiers keeps only the three tier strings", () => {
   assert.deepEqual(rankTiers({ ...stats("bronze", "GOLD", "IRON"), summonerId: 123, lp: 40 }), { solo: "BRONZE", flex: "GOLD", lastSeason: "IRON" });
 });
+test("the client counts as up once it is detected", async () => {
+  const { clientUp } = await import("../../src/data/rankBracket.js");
+  assert.equal(clientUp(null), false, "not polled yet");
+  assert.equal(clientUp({ active: false, reason: "no-client" }), false);
+  assert.equal(clientUp({ active: false, reason: "not-in-select" }), true, "client booted, in the lobby");
+  assert.equal(clientUp({ active: true }), true);
+});
+test("rank read retries while the client is still logging in, then gives up", async () => {
+  const { readRank } = await import("../../src/data/rankBracket.js");
+  const tiers = { solo: "IRON", flex: "", lastSeason: "" };
+  let calls = 0;
+  const later = () => (++calls < 3 ? Promise.resolve(null) : Promise.resolve(tiers));
+  assert.deepEqual(await readRank(later, { tries: 5, sleep: async () => {} }), tiers);
+  assert.equal(calls, 3);
+  calls = 0;
+  const never = () => { calls++; return Promise.reject(new Error("lcu down")); };
+  assert.equal(await readRank(never, { tries: 4, sleep: async () => {} }), null);
+  assert.equal(calls, 4);
+  calls = 0;
+  let live = true;
+  const stop = () => { calls++; live = false; return Promise.resolve(null); };
+  assert.equal(await readRank(stop, { tries: 5, sleep: async () => {}, isLive: () => live }), null, "stops once unmounted");
+  assert.equal(calls, 1);
+});

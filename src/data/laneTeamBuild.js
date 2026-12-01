@@ -1,4 +1,4 @@
-// The "Vs lane & team" build (spec: 2026-11-30 dynamic matchup builds): the matchup
+// The "FRGE-Optimal" build (spec: 2026-11-30 dynamic matchup builds): the matchup
 // data's rune page and its first three item slots for this lane opponent at the player's
 // rank, ordered by who outscales whom, with the enemy team's answers from gamePlan.
 // Shaped like an alternate, so buildExport and gamePlan treat it like one.
@@ -12,7 +12,7 @@ import { matchupFor, dynamicRunesFor } from "./matchupData.js";
 import { gamePlan, isBoots } from "./gamePlan.js";
 import { teamThreats } from "./enemyTeam.js";
 
-export const LANE_TEAM_LABEL = "Vs lane & team";
+export const LANE_TEAM_LABEL = "FRGE-Optimal";
 export const PLAN_LINE = { fade: "Win lane, end early", outscale: "Safe lane, you outscale" };
 const TEAM_LEAN = 4;
 const RESIST_WHY = /^(armor against their physical damage|magic resist against their casters)$/;

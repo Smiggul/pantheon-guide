@@ -29,3 +29,21 @@ export function bracketForTiers(tiers) {
 }
 
 export const bracketForRanked = (stats) => (stats ? bracketForTiers(rankTiers(stats)) : DEFAULT);
+
+/** The League client is running (the champ-select poll found it), lobby or later. */
+export const clientUp = (csState) => !!csState && csState.reason !== "no-client";
+
+/**
+ * The rank tiers via getRank (window.frge.getRank), retried while the client is still
+ * logging in (the ranked endpoint answers null or fails for a while after boot).
+ * -> tiers, or null after `tries` attempts or once isLive() turns false.
+ */
+export async function readRank(getRank, { tries = 6, waitMs = 10000, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), isLive = () => true } = {}) {
+  for (let i = 0; i < tries && isLive(); i++) {
+    if (i) await sleep(waitMs);
+    if (!isLive()) break;
+    const tiers = await getRank().catch(() => null);
+    if (tiers) return tiers;
+  }
+  return null;
+}

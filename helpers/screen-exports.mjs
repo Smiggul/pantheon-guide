@@ -134,7 +134,7 @@ for (const champ of CHAMPS) {
         const base = alt ? alt.runes : roleData.data?.[cls]?.runes;
         const over = !alt && foe ? base?.champOverrides?.[foe.dd] : null;
         const { champOverrides: _drop, ...basePage } = { ...(base || {}), ...(over || {}) };
-        // The "Vs lane & team" build, in every bracket that has its own data.
+        // The "FRGE-Optimal" build, in every bracket that has its own data.
         if (!alt && foe && MATCHUP_DATA?.pairs?.[`${champ.dd}|${role}|${foe.dd}`]) {
           const seenLT = new Set();
           for (const bracket of ["low", "mid", "high"]) {
@@ -143,7 +143,7 @@ for (const champ of CHAMPS) {
               const k = JSON.stringify([lt.corePath, lt.runes, lt.mode]);
               if (seenLT.has(k)) continue;
               seenLT.add(k);
-              const where = `${champ.dd} ${role} vs ${foe.dd} "Vs lane & team" ${bracket} ${lt.mode}`;
+              const where = `${champ.dd} ${role} vs ${foe.dd} "FRGE-Optimal" ${bracket} ${lt.mode}`;
               const exp = buildExport(champ, role, cls, lt, lt.runes, null, foe, { mode: lt.mode, enemies: [] });
               exports++;
               checkRunes(exp, where);

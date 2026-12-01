@@ -1,7 +1,7 @@
-// The build selector (spec: 2026-11-30): two tabs (the main build, and "Vs lane & team"
+// The build selector (spec: 2026-11-30): two tabs (the main build, and "FRGE-Optimal"
 // once the lane opponent is known) and a "More builds" menu holding the alternates,
 // grouped Alt / Off-meta / Meme. Keys match the app's altBuildIdx: "-1" is the main
-// build, "-2" the Vs lane & team build, "0".."n" an alternate's index in altBuilds.
+// build, "-2" the FRGE-Optimal build, "0".."n" an alternate's index in altBuilds.
 import { LANE_TEAM_LABEL } from "./laneTeamBuild.js";
 
 export const MAIN_KEY = "-1";
