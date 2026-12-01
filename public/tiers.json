@@ -1,8 +1,7 @@
 {
  "patch": "26.23",
  "updated": "2026-12-01",
- "region": "EUW",
- "source": "OP.GG ranked solo/duo, patch 26.23 (1 Dec 2026). Overall = all ranks, High Elo = Diamond+, Low Elo = Iron/Bronze/Silver averaged. Tiers: win rate pulled toward 50% by pick rate (wr adj = 50 + (wr-50)*pr/(pr+0.5)), cut by percentile per role (OP 5%, S 13%, A 25%, B 32%, C rest). Roster picks too rare for OP.GG to list in a lane sit in C with no win rate.",
+ "region": "Global",
  "brackets": {
   "all": {
    "Top": {
