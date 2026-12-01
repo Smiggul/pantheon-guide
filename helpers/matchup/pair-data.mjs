@@ -67,6 +67,13 @@ function itemsFor(items, start) {
   });
 }
 
+// Win rate from sidebar.time ({time, timeWin} by game-length bucket); 0.5 without data.
+function overallWr(t) {
+  let n = 0, w = 0;
+  for (const k of Object.keys(t?.time || {})) { n += t.time[k]; w += t.timeWin?.[k] || 0; }
+  return n ? w / n : 0.5;
+}
+
 function scalingFor(vsTime, roleTime, start) {
   for (const b of BRACKETS.slice(BRACKETS.indexOf(start))) {
     const v = scalingVerdict(vsTime[b], roleTime[b]);
@@ -80,8 +87,12 @@ export function pairData({ vsByTier, roleByTier, staticPage, trees, runeNames })
   const vs = bracketStats(vsByTier, runeNames);
   const role = bracketStats(roleByTier, runeNames);
   const out = { runes: {}, items: {}, scaling: {} };
+  // Rune rule (owner, 2026-12-01): expected win rate against the champion's own rune data,
+  // switching on a 1+ point gain; the matchup's offset is its win rate minus the champion's.
+  const offset = Object.fromEntries(BRACKETS.map((b) => [b, overallWr(vs.time[b]) - overallWr(role.time[b])]));
+  const runeOpts = { minGames: MIN_GAMES, roleStats: role.runes, offset };
   for (const b of BRACKETS) {
-    const page = runePage(vs.runes, trees, b, staticPage, { minGames: MIN_GAMES });
+    const page = runePage(vs.runes, trees, b, staticPage, runeOpts);
     out.runes[b] = page && pageProblems(page, trees, { strict: true }).length === 0 ? page : null;
     out.items[b] = itemsFor(vs.items, b);
     out.scaling[b] = scalingFor(vs.time, role.time, b);

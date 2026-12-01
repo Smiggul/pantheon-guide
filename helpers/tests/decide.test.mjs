@@ -106,3 +106,54 @@ test("too few games returns null", () => {
   assert.equal(scalingVerdict(T({ 1: 10, 6: 10 }, { 1: 5, 6: 5 }), AATROX_TOP), null);
   assert.equal(scalingVerdict(AATROX_VS_AKALI, null), null);
 });
+
+// --- expected win rate (owner, 2026-12-01): switch when the expected gain is 1+ point ---
+const O = (id, wr, n, roleWr, roleN) => ({ id, wr, n, roleWr, roleN });
+test("expected WR: switches when the gain is 1 point or more (Aatrox vs Tryndamere)", async () => {
+  const { expectedDecide } = await import("../matchup/decide.mjs");
+  const r = expectedDecide([O("Conqueror", 0.519, 4156, 0.51, 200000), O("Stormraider's Surge", 0.567, 473, 0.52, 20000)]);
+  assert.equal(r.choice.id, "Stormraider's Surge");
+  assert.equal(r.switched, true);
+  assert.ok(r.gain >= 0.01, `gain ${r.gain}`);
+});
+test("expected WR: keeps the most common under a 1 point gain (Volibear vs Fiora, Emerald+)", async () => {
+  const { expectedDecide } = await import("../matchup/decide.mjs");
+  const r = expectedDecide([O("Lethal Tempo", 0.522, 2692, 0.511, 150000), O("Stormraider's Surge", 0.528, 318, 0.515, 10000)]);
+  assert.equal(r.choice.id, "Lethal Tempo");
+  assert.equal(r.switched, false);
+});
+test("expected WR: ignores tiny samples and options rare on the champion and in the matchup", async () => {
+  const { expectedDecide } = await import("../matchup/decide.mjs");
+  const base = O("Lethal Tempo", 0.51, 5000, 0.51, 230000);
+  assert.equal(expectedDecide([base, O("Electrocute", 1, 1, 0.45, 209)]).choice.id, "Lethal Tempo", "1 game");
+  assert.equal(expectedDecide([base, O("Conqueror", 0.65, 120, 0.53, 3000)]).choice.id, "Lethal Tempo", "2% of games both ways");
+  assert.equal(expectedDecide([O("A", 0.6, 90, 0.5, 1000)]), null, "most common under 150 games");
+});
+// LT page whose secondary Resolve row 2 favours Second Wind in this matchup (not by 2 SE).
+const LT_PAGE = { "Lethal Tempo": P(0.52, 3000), "Triumph": P(0.52, 2900), "Legend: Haste": P(0.52, 2800), "Last Stand": P(0.52, 2700),
+  "Bone Plating": S(0.50, 2000), "Second Wind": S(0.53, 800), "Revitalize": S(0.52, 2500) };
+const LT_ROLE = { "Lethal Tempo": P(0.51, 150000), "Triumph": P(0.51, 140000), "Legend: Haste": P(0.51, 140000), "Last Stand": P(0.51, 130000),
+  "Bone Plating": S(0.51, 100000), "Second Wind": S(0.51, 60000), "Revitalize": S(0.52, 150000) };
+test("whole page: a minor rune follows the matchup with role data, not without", () => {
+  assert.deepEqual(runePage({ high: LT_PAGE }, TREES, "high", STATIC).secondaryRunes, ["Bone Plating", "Revitalize"], "2-SE rule");
+  const p = runePage({ high: LT_PAGE }, TREES, "high", STATIC, { roleStats: { high: LT_ROLE }, offset: { high: 0 } });
+  assert.deepEqual(p.secondaryRunes, ["Second Wind", "Revitalize"]);
+});
+test("whole page: the secondary tree follows the matchup", () => {
+  const page = { ...LT_PAGE, "Taste of Blood": S(0.58, 1200), "Sixth Sense": S(0.58, 1100) };
+  const role = { ...LT_ROLE, "Taste of Blood": S(0.52, 40000), "Sixth Sense": S(0.52, 38000) };
+  const p = runePage({ high: page }, TREES, "high", STATIC, { roleStats: { high: role }, offset: { high: 0 } });
+  assert.equal(p.secondary, "Domination");
+  assert.deepEqual(p.secondaryRunes, ["Taste of Blood", "Sixth Sense"]);
+});
+test("whole page: rows the matchup cannot decide take the champion's data, so the page completes", () => {
+  // Grasp clearly wins in this matchup, but its tree's rows have too few games here.
+  const page = { ...LT_PAGE, "Grasp of the Undying": P(0.60, 900), "Shield Bash": P(0.6, 100), "Bone Plating": { ...LT_PAGE["Bone Plating"], primary: { wr: 0.6, n: 90 } }, "Revitalize": { ...LT_PAGE.Revitalize, primary: { wr: 0.6, n: 80 } } };
+  const role = { ...LT_ROLE, "Grasp of the Undying": P(0.52, 40000), "Demolish": P(0.52, 30000), "Shield Bash": P(0.51, 8000),
+    "Second Wind": { ...LT_ROLE["Second Wind"], primary: { wr: 0.52, n: 25000 } }, "Bone Plating": { ...LT_ROLE["Bone Plating"], primary: { wr: 0.52, n: 15000 } },
+    "Revitalize": { ...LT_ROLE.Revitalize, primary: { wr: 0.52, n: 35000 } }, "Triumph": { ...LT_ROLE.Triumph, secondary: { wr: 0.52, n: 30000 } }, "Legend: Haste": { ...LT_ROLE["Legend: Haste"], secondary: { wr: 0.52, n: 28000 } } };
+  const p = runePage({ high: page }, TREES, "high", STATIC, { roleStats: { high: role }, offset: { high: 0 } });
+  assert.ok(p, "a page");
+  assert.equal(p.keystone, "Grasp of the Undying");
+  assert.deepEqual(p.primaryRunes, ["Demolish", "Second Wind", "Revitalize"], "the champion's most played Resolve runes");
+});

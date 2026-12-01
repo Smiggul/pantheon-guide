@@ -21,11 +21,36 @@ export function decide(options, { minGames = 150, z = 2 } = {}) {
   return { choice: better || common, common, switched: !!better };
 }
 
+/**
+ * The rune rule (owner, 2026-12-01): the highest expected win rate, switching from the most
+ * common option only when the expected gain is minGain (1 point) or more. Each option's
+ * matchup win rate is shrunk toward its win rate on this champion (role data) plus the
+ * matchup's offset from the champion's overall win rate, with a prior of k games.
+ * An option needs minN matchup games, minRoleN role games, and minShare of the games on the
+ * champion or in the matchup (no off-meta picks on a lucky sample).
+ * options: [{id, wr, n, roleWr, roleN}] -> {choice, common, switched, gain} | null.
+ */
+export function expectedDecide(options, { minGames = 150, k = 300, minGain = 0.01, minShare = 0.05, minN = 30, minRoleN = 300, offset = 0 } = {}) {
+  const opts = (options || []).filter((o) => o && o.n > 0).sort((a, b) => b.n - a.n);
+  const common = opts[0];
+  if (!common || common.n < minGames) return null;
+  const tot = opts.reduce((s, o) => s + o.n, 0);
+  const roleTot = opts.reduce((s, o) => s + (o.roleN || 0), 0);
+  const post = (o) => (o.n * o.wr + k * (o.roleN ? o.roleWr + offset : o.wr)) / (o.n + k);
+  const eligible = (o) => o.n >= minN && (o.roleN || 0) >= minRoleN
+    && (o.n / tot >= minShare || (roleTot > 0 && o.roleN / roleTot >= minShare));
+  const best = opts.filter((o) => o !== common && eligible(o)).sort((a, b) => post(b) - post(a))[0];
+  const gain = best ? post(best) - post(common) : 0;
+  return gain >= minGain - 1e-12
+    ? { choice: best, common, switched: true, gain }
+    : { choice: common, common, switched: false, gain: 0 };
+}
+
 /** Decide in the start bracket, else the next one up (low -> mid -> high); never downward. */
-export function acrossBrackets(byBracket, start, opts) {
+export function acrossBrackets(byBracket, start, opts = {}, decider = decide) {
   const from = Math.max(0, BRACKETS.indexOf(start));
   for (const bracket of BRACKETS.slice(from)) {
-    const r = decide(byBracket?.[bracket], opts);
+    const r = decider(byBracket?.[bracket], { ...opts, offset: opts.offset?.[bracket] ?? 0 });
     if (r) return { ...r, bracket };
   }
   return null;
@@ -33,11 +58,26 @@ export function acrossBrackets(byBracket, start, opts) {
 
 // statsByBracket[bracket][runeName] = { primary?: {wr, n}, secondary?: {wr, n} }
 // (lolalytics' runes.stats: index 0 = taken in the primary tree, index 1 = as secondary).
-const optionsFor = (stats, names, use) =>
-  names.map((id) => ({ id, ...(stats?.[id]?.[use] || { wr: 0, n: 0 }) }));
-const perBracket = (statsByBracket, names, use) =>
-  Object.fromEntries(BRACKETS.map((b) => [b, optionsFor(statsByBracket?.[b], names, use)]));
+const optionsFor = (stats, names, use, roleStats) =>
+  names.map((id) => {
+    const o = { id, ...(stats?.[id]?.[use] || { wr: 0, n: 0 }) };
+    const r = roleStats?.[id]?.[use];
+    return roleStats ? { ...o, roleWr: r?.wr || 0, roleN: r?.n || 0 } : o;
+  });
+const perBracket = (statsByBracket, names, use, roleByBracket) =>
+  Object.fromEntries(BRACKETS.map((b) => [b, optionsFor(statsByBracket?.[b], names, use, roleByBracket && (roleByBracket[b] || {}))]));
 const gamesIn = (stats, names, use) => optionsFor(stats, names, use).reduce((s, o) => s + o.n, 0);
+// A secondary tree as one option: its runes' secondary games pooled (halved: two runes a game).
+const pooled = (stats, names) => {
+  let wins = 0, n = 0;
+  for (const o of optionsFor(stats, names, "secondary")) { wins += o.wr * o.n; n += o.n; }
+  return { wr: n ? wins / n : 0, n: n / 2 };
+};
+const treeOptions = (stats, roleStats, trees, names) => names.map((t) => {
+  const m = pooled(stats, trees[t].rows.flat());
+  const r = roleStats ? pooled(roleStats, trees[t].rows.flat()) : null;
+  return r ? { id: t, ...m, roleWr: r.wr, roleN: r.n } : { id: t, ...m };
+});
 
 /**
  * A legal rune page chosen from matchup data, or null when it cannot be completed legally
@@ -48,14 +88,23 @@ const gamesIn = (stats, names, use) => optionsFor(stats, names, use).reduce((s, 
 export function runePage(statsByBracket, trees, start, staticPage, opts = {}) {
   const treeNames = Object.keys(trees);
   const allKeystones = treeNames.flatMap((t) => trees[t].keystones);
-  const ks = acrossBrackets(perBracket(statsByBracket, allKeystones, "primary"), start, opts);
+  // With role data (opts.roleStats, opts.offset per bracket) every choice is the expected
+  // win-rate rule; without it, the 2-SE rule (decide).
+  const role = opts.roleStats || null;
+  const decider = role ? expectedDecide : decide;
+  const pick = (names, use) => acrossBrackets(perBracket(statsByBracket, names, use, role), start, opts, decider);
+  // A row the matchup cannot decide takes the champion's own data (a switched keystone's
+  // tree is often thin in the matchup).
+  const pickRow = (names, use) => pick(names, use)
+    || (role ? acrossBrackets(perBracket(role, names, use), start, opts, decide) : null);
+  const ks = pick(allKeystones, "primary");
   if (!ks) return null;
   const keystone = ks.choice.id;
   const primary = treeNames.find((t) => trees[t].keystones.includes(keystone));
 
   const primaryRunes = [];
   for (const [i, row] of trees[primary].rows.entries()) {
-    const r = acrossBrackets(perBracket(statsByBracket, row, "primary"), start, opts);
+    const r = pickRow(row, "primary");
     const fallback = staticPage?.primary === primary ? staticPage.primaryRunes?.[i] : null;
     const rune = r?.choice.id || fallback;
     if (!rune || !row.includes(rune)) return null;
@@ -66,7 +115,22 @@ export function runePage(statsByBracket, trees, start, staticPage, opts = {}) {
   // where the leader reaches minGames; else the static secondary if it is a different tree.
   const minGames = opts.minGames ?? 150;
   let secondary = null, secBracketStats = null;
-  for (const b of BRACKETS.slice(Math.max(0, BRACKETS.indexOf(start)))) {
+  if (role) {
+    const others = treeNames.filter((t) => t !== primary);
+    const byB = Object.fromEntries(BRACKETS.map((b) => [b, treeOptions(statsByBracket?.[b], role[b] || {}, trees, others)]));
+    const r = acrossBrackets(byB, start, { ...opts, minGames: minGames / 2 }, expectedDecide);
+    if (r) { secondary = r.choice.id; secBracketStats = statsByBracket[r.bracket]; }
+    if (!r) { // no matchup games for any other tree: the champion's most played one
+      const roleByB = Object.fromEntries(BRACKETS.map((b) => [b, treeOptions(role[b] || {}, null, trees, others)]));
+      const q = acrossBrackets(roleByB, start, { ...opts, minGames: minGames / 2 }, decide);
+      if (q) { secondary = q.choice.id; secBracketStats = role[q.bracket]; }
+    }
+    // Rows are chosen from the champion's data when the matchup has too few games in the tree.
+    if (secondary && gamesIn(secBracketStats, trees[secondary].rows.flat(), "secondary") < minGames) {
+      secBracketStats = BRACKETS.slice(Math.max(0, BRACKETS.indexOf(start))).map((b) => role[b]).find(Boolean) || secBracketStats;
+    }
+  }
+  for (const b of role ? [] : BRACKETS.slice(Math.max(0, BRACKETS.indexOf(start)))) {
     const ranked = treeNames.filter((t) => t !== primary)
       .map((t) => ({ t, n: gamesIn(statsByBracket?.[b], trees[t].rows.flat(), "secondary") }))
       .sort((a, b2) => b2.n - a.n);
@@ -84,7 +148,7 @@ export function runePage(statsByBracket, trees, start, staticPage, opts = {}) {
   if (rowIdx.length !== 2 || rowIdx.some((i) => i < 0) || rowIdx[0] === rowIdx[1]) return null;
   const secondaryRunes = [];
   for (const i of rowIdx) {
-    const r = acrossBrackets(perBracket(statsByBracket, rows[i], "secondary"), start, opts);
+    const r = pickRow(rows[i], "secondary");
     const fallback = staticPage?.secondary === secondary ? (staticPage.secondaryRunes || []).find((x) => rows[i].includes(x)) : null;
     const rune = r?.choice.id || fallback;
     if (!rune) return null;
