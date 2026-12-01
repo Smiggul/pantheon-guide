@@ -39,3 +39,17 @@ test("pairs: most played opponents up to 80% of games, each with 300+ games, nev
   assert.deepEqual(selectPairs([[2, 250], [3, 100]], ddByKey, "Volibear"), []);
   assert.deepEqual(selectPairs(null, ddByKey, "Volibear"), []);
 });
+test("an extract is only as fresh as the page it came from", async () => {
+  const { extractUsable } = await import("../lolalytics-fetch.mjs");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "frge-ex-"));
+  const gz = path.join(dir, "p.html.gz"), ex = path.join(dir, "p.matchup.json");
+  fs.writeFileSync(gz, zlib.gzipSync("x")); fs.writeFileSync(ex, "{}");
+  const old = new Date(Date.now() - 40 * 864e5);
+  fs.utimesSync(gz, old, old); // page downloaded 40 days ago, extract rewritten today
+  assert.equal(extractUsable(gz, ex, { maxAgeDays: 7, offline: false }), false, "stale page: download again");
+  assert.equal(extractUsable(gz, ex, { maxAgeDays: 7, offline: true }), true, "offline uses what is there");
+  fs.utimesSync(gz, new Date(), new Date());
+  assert.equal(extractUsable(gz, ex, { maxAgeDays: 7, offline: false }), true, "fresh page, extract present");
+  fs.rmSync(ex);
+  assert.equal(extractUsable(gz, ex, { maxAgeDays: 7, offline: true }), false, "no extract");
+});

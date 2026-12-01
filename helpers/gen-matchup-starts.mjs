@@ -40,7 +40,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mainObject } from "./lolalytics-page.mjs";
-import { LANE, slug, fetchPage, fetchStats as stats, isFresh, throttled, rolePageUrl, vsPageUrl } from "./lolalytics-fetch.mjs";
+import { LANE, slug, fetchPage, fetchStats as stats, isFresh, extractUsable, throttled, rolePageUrl, vsPageUrl } from "./lolalytics-fetch.mjs";
 import { selectPairs, COVER, MIN_PAIR } from "./matchup-pairs.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -89,7 +89,7 @@ const fresh = (file) => isFresh(file, MAX_AGE_DAYS);
 
 async function getPage(kind, key, url, lane) {
   const json = path.join(CACHE, kind, `${key}.json`);
-  if (fresh(json) || (OFFLINE && fs.existsSync(json))) {
+  if (extractUsable(path.join(CACHE, kind, `${key}.html.gz`), json, { maxAgeDays: MAX_AGE_DAYS, offline: OFFLINE })) {
     stats.cached++;
     return JSON.parse(fs.readFileSync(json, "utf8"));
   }
@@ -150,7 +150,7 @@ roles.forEach((r, i) => {
 });
 console.error(`${pairs.length} matchup pages needed`);
 if (flag("--plan")) {
-  const cached = pairs.filter(({ r, foe }) => fresh(path.join(CACHE, "vs", `${slug(r.dd)}_${LANE[r.role]}_vs_${slug(foe)}.json`))).length;
+  const cached = pairs.filter(({ r, foe }) => fresh(path.join(CACHE, "vs", `${slug(r.dd)}_${LANE[r.role]}_vs_${slug(foe)}.html.gz`))).length;
   console.log(`${roles.filter((r) => r.page).length} of ${roles.length} roles have build data; ${pairs.length} matchup pages, ${cached} already cached`);
   process.exit(0);
 }

@@ -28,6 +28,13 @@ export const isFresh = (file, maxAgeDays) =>
   fs.existsSync(file) && (Date.now() - fs.statSync(file).mtimeMs) / 864e5 <= maxAgeDays;
 
 /**
+ * Can the page's extract (.matchup.json) stand in for it? Its age is the page's download
+ * date, not the extract's own: an offline run rewrites extracts from old pages.
+ */
+export const extractUsable = (gz, ex, { maxAgeDays = 7, offline = false } = {}) =>
+  fs.existsSync(ex) && (offline || isFresh(gz, maxAgeDays));
+
+/**
  * The page's raw HTML: from the gzip cache when fresh (or whenever offline), else downloaded
  * with back-off on 429/5xx. validate(html) rejects a page that did not parse (retried).
  */

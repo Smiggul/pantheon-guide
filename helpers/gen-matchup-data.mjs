@@ -24,7 +24,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mainObject } from "./lolalytics-page.mjs";
-import { LANE, slug, fetchPage, fetchStats, isFresh, throttled, rolePageUrl, vsPageUrl, cacheFile } from "./lolalytics-fetch.mjs";
+import { LANE, slug, fetchPage, fetchStats, isFresh, extractUsable, throttled, rolePageUrl, vsPageUrl, cacheFile } from "./lolalytics-fetch.mjs";
 import { selectPairs } from "./matchup-pairs.mjs";
 import { pairData, compactBrackets, BRACKET_OF } from "./matchup/pair-data.mjs";
 import { loadRuneTrees, runeNamesById } from "./matchup/rune-legality.mjs";
@@ -65,7 +65,7 @@ function trim(m, lane) {
 async function getPage(tier, kind, key, url, lane) {
   const gz = cacheFile(CACHE_ROOT, WINDOW, tier, kind, key);
   const ex = gz.replace(/\.html\.gz$/, ".matchup.json");
-  if (isFresh(ex, MAX_AGE_DAYS) || (OFFLINE && fs.existsSync(ex))) {
+  if (extractUsable(gz, ex, { maxAgeDays: MAX_AGE_DAYS, offline: OFFLINE })) {
     fetchStats.cached++;
     return JSON.parse(fs.readFileSync(ex, "utf8"));
   }
