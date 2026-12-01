@@ -1,7 +1,7 @@
 // One lane pair's matchup data from lolalytics pages (per tier) -> the decisions the app
 // ships: a rune page, up to 3 items per slot and the scaling verdict, per rank bracket.
 // Pure: helpers/gen-matchup-data.mjs does the downloading and writing.
-import { acrossBrackets, runePage, scalingVerdict } from "./decide.mjs";
+import { acrossBrackets, expectedDecide, runePage, scalingVerdict } from "./decide.mjs";
 import { pageProblems } from "./rune-legality.mjs";
 
 export const BRACKET_OF = { iron: "low", bronze: "low", silver: "low", gold: "mid", platinum: "mid", emerald_plus: "high" };
@@ -57,12 +57,20 @@ export function bracketStats(pagesByTier, runeNames) {
   return { runes: acc.runes, items, time: acc.time };
 }
 
-/** Per slot: the rule's choice first, then the next most common with 150+ games, as [id, wr, games, minute]. */
-function itemsFor(items, start) {
+/**
+ * Per slot: the rule's choice first, then the next most common with 150+ games, as
+ * [id, wr, games, minute]. The rule is the rune rule (owner, 2026-12-01): expected win
+ * rate against the champion's own data for that item and slot, switching on a 1+ point gain.
+ */
+function itemsFor(items, roleItems, start, offset) {
   return SLOTS.map((_, k) => {
-    const r = acrossBrackets(Object.fromEntries(BRACKETS.map((b) => [b, items[b]?.[k]])), start, { minGames: MIN_GAMES });
+    const byB = Object.fromEntries(BRACKETS.map((b) => {
+      const role = new Map((roleItems[b]?.[k] || []).map((o) => [o.id, o]));
+      return [b, items[b]?.[k]?.map((o) => ({ ...o, roleWr: role.get(o.id)?.wr || 0, roleN: role.get(o.id)?.n || 0 }))];
+    }));
+    const r = acrossBrackets(byB, start, { minGames: MIN_GAMES, offset }, expectedDecide);
     if (!r) return [];
-    const rest = items[r.bracket][k].filter((o) => o !== r.choice && o.n >= MIN_GAMES).sort((a, b) => b.n - a.n);
+    const rest = items[r.bracket][k].filter((o) => o.id !== r.choice.id && o.n >= MIN_GAMES).sort((a, b) => b.n - a.n);
     return [r.choice, ...rest].slice(0, ITEMS_KEPT).map((o) => [o.id, round(o.wr, 3), o.n, round(o.minute, 1)]);
   });
 }
@@ -87,14 +95,14 @@ export function pairData({ vsByTier, roleByTier, staticPage, trees, runeNames })
   const vs = bracketStats(vsByTier, runeNames);
   const role = bracketStats(roleByTier, runeNames);
   const out = { runes: {}, items: {}, scaling: {} };
-  // Rune rule (owner, 2026-12-01): expected win rate against the champion's own rune data,
-  // switching on a 1+ point gain; the matchup's offset is its win rate minus the champion's.
+  // Rune and item rule (owner, 2026-12-01): expected win rate against the champion's own
+  // data, switching on a 1+ point gain; the matchup's offset is its win rate minus the champion's.
   const offset = Object.fromEntries(BRACKETS.map((b) => [b, overallWr(vs.time[b]) - overallWr(role.time[b])]));
   const runeOpts = { minGames: MIN_GAMES, roleStats: role.runes, offset };
   for (const b of BRACKETS) {
     const page = runePage(vs.runes, trees, b, staticPage, runeOpts);
     out.runes[b] = page && pageProblems(page, trees, { strict: true }).length === 0 ? page : null;
-    out.items[b] = itemsFor(vs.items, b);
+    out.items[b] = itemsFor(vs.items, role.items, b, offset);
     out.scaling[b] = scalingFor(vs.time, role.time, b);
   }
   return out;

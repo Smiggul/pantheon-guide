@@ -92,3 +92,22 @@ test("compactBrackets: rune pages that differ only in the bracket they were deci
   const c = compactBrackets({ runes: { low: page("low"), mid: page("mid"), high: page("high") }, items: { low: null, mid: null, high: null }, scaling: { low: null, mid: null, high: null } });
   assert.deepEqual(c.runes, { low: "mid", mid: "high", high: { keystone: "Lethal Tempo", primaryRunes: ["Triumph"] } });
 });
+
+// Items follow the rune rule (owner, 2026-12-01): expected win rate, switch on a 1+ point gain.
+const itemPage = (rows) => ({ runes: { stats: {} }, item1: rows, sidebar: { time: { time: { 4: 1000 }, timeWin: { 4: 500 } } } });
+test("item slot follows the expected win rate, not the 2-SE rule", () => {
+  // Matchup: 3001 50% over 1,000 games, 3002 54% over 400. The 2-SE rule keeps 3001 (gap 4 < 5.9);
+  // shrunk toward the champion's own 53% for 3002, the expected gain is about 3.6 points.
+  const vs = itemPage([[3001, 50, 70, 1000, 12], [3002, 54, 28, 400, 12]]);
+  const role = itemPage([[3001, 50, 75, 10000, 12], [3002, 53, 22, 3000, 12]]);
+  const d = pairData({ vsByTier: { emerald_plus: vs }, roleByTier: { emerald_plus: role }, staticPage: VOLI_STATIC, trees: TREES, runeNames: NAMES });
+  assert.equal(d.items.high[0][0][0], 3002);
+  assert.equal(d.items.high[0][1][0], 3001); // the most common stays listed next
+});
+
+test("item slot keeps the most common inside a 1-point expected gain", () => {
+  const vs = itemPage([[3001, 50, 70, 1000, 12], [3002, 51, 28, 400, 12]]);
+  const role = itemPage([[3001, 50, 75, 10000, 12], [3002, 50.5, 22, 3000, 12]]);
+  const d = pairData({ vsByTier: { emerald_plus: vs }, roleByTier: { emerald_plus: role }, staticPage: VOLI_STATIC, trees: TREES, runeNames: NAMES });
+  assert.equal(d.items.high[0][0][0], 3001);
+});
