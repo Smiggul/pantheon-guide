@@ -19,15 +19,6 @@ export default {
   color:"#3a3a5a", glow:"#9080d0",
   lanes:["Mid"],
   altBuilds:{
-    Mid:[{
-      label:"Stormsurge burst", tag:"alt",
-      corePath:"Luden's Echo  ›  Sorcerer's Shoes  ›  Stormsurge  ›  Zhonya's Hourglass",
-      // Research: The burst line, about a fifth of Vex games on 26.20, with a slightly higher win rate than the main
-      //   build.
-      coreNote:"Stormsurge second instead of Shadowflame, which wins slightly more often than the main build. Stormsurge's flat penetration lands before mid laners build magic resist, and its storm finishes anyone your combo leaves low, so it suits a lane you are winning against squishy targets. Into a hard-engage team, the main build's Shadowflame and Zhonya's are the safer pair.",
-      runes:{...VEX_MID_DEFAULT_RUNES},
-      sideItems:["Shadowflame","Rabadon's Deathcap","Void Staff","Banshee's Veil","Morellonomicon"],
-    }],
   },
   roles:{
     Mid:{

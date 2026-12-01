@@ -30,16 +30,6 @@ export default {
   color:"#6b1a2a", glow:"#e88040",
   lanes:["Jungle","Mid"],
   altBuilds:{
-    Jungle:[{
-      label:"Lethality burst", tag:"alt",
-      corePath:"Voltaic Cyclosword  ›  Axiom Arc  ›  Ionian Boots of Lucidity  ›  Serylda's Grudge",
-      // Research: Her previous main build, and still the second most common line: Axiom Arc follows Voltaic in about 27%
-      //   of Emerald+ jungle games that start Voltaic (lolalytics, ~12k), and Serylda's comes next in 39% of
-      //   those. It uses the same Conqueror page because the rune data is not split by build.
-      coreNote:"The lethality line: Axiom Arc after Voltaic Cyclosword, then Serylda's Grudge. It trades the bruiser line's armor and damage deferral for lethality and ability haste, so the pack kills one isolated target faster, but you have much less to fall back on if the first all-in fails. Take it into squishy teams you can catch alone; take the bruiser line into front lines and long fights. Same Conqueror page.",
-      runes:{...NAAFIRI_JGL_DEFAULT_RUNES},
-      sideItems:["Edge of Night","Hubris","Serpent's Fang","Maw of Malmortius","Guardian Angel"],
-    }],
   },
   roles:{
     Jungle:{

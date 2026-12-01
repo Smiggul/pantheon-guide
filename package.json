@@ -9,6 +9,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
+    "test": "node --test \"helpers/tests/*.test.mjs\"",
     "preview": "vite preview",
     "app": "electron .",
     "app:dev": "electron . --dev",
@@ -18,6 +19,7 @@
     "audit:builds": "node helpers/audit-builds.mjs",
     "gen:boots": "node helpers/gen-boots-timing.mjs",
     "gen:starts": "node helpers/gen-matchup-starts.mjs",
+    "gen:matchups": "node helpers/gen-matchup-data.mjs",
     "gen:counters": "node helpers/gen-lane-counters.mjs",
     "gen:wralts": "node helpers/gen-winrate-alts.mjs",
     "check:exports": "node helpers/screen-exports.mjs"

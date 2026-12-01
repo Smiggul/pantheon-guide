@@ -449,6 +449,25 @@ ipcMain.handle("frge:hover-champion", (_e, arg) => hoverAction(arg, "pick"));
 ipcMain.handle("frge:hover-ban", (_e, arg) => hoverAction(arg, "ban"));
 
 // Launch-on-startup (minimised to tray) — read/write the OS login item.
+// The player's ranked tiers, for the matchup data bracket (src/data/rankBracket.js maps
+// them). Only the three tier strings leave the main process; null when the client is
+// closed, the call fails or takes over 3 s.
+ipcMain.handle("frge:get-rank", async () => {
+  const creds = await getCreds();
+  if (!creds) return null;
+  try {
+    const res = await Promise.race([
+      lcu("GET", "/lol-ranked/v1/current-ranked-stats", creds),
+      new Promise((resolve) => setTimeout(() => resolve(null), 3000)),
+    ]);
+    if (!res || res.status !== 200 || !res.body || typeof res.body !== "object") return null;
+    const q = res.body.queueMap || {};
+    const tier = (t) => (typeof t === "string" ? t.toUpperCase().slice(0, 16) : "");
+    return { solo: tier(q.RANKED_SOLO_5x5?.tier), flex: tier(q.RANKED_FLEX_SR?.tier), lastSeason: tier(q.RANKED_SOLO_5x5?.previousSeasonEndTier) };
+  } catch {
+    return null;
+  }
+});
 ipcMain.handle("frge:get-startup", () => isStartupOn());
 ipcMain.handle("frge:set-startup", (_e, enabled) => setStartup(enabled));
 

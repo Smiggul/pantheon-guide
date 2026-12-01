@@ -20,15 +20,6 @@ export default {
   lanes:["Top"],
   altBuilds:{
     Top:[{
-      label:"Youmuu's lethality", tag:"alt",
-      corePath:"Berserker's Greaves  ›  Stridebreaker  ›  Youmuu's Ghostblade  ›  Phantom Dancer",
-      // Research: Youmuu's is Garen's second most common follow-up to Stridebreaker (about 19% of games) and wins slightly
-      //   more often than the Phantom Dancer line (56.5% vs 55.3% as the second item). Source: lolalytics, patch
-      //   26.20, Emerald+.
-      coreNote:"The lethality fork: the same Berserker's Greaves and Stridebreaker start, but Youmuu's Ghostblade second instead of Phantom Dancer, which moves to third. Youmuu's active speed closes the gap for Decisive Strike, and the lethality makes Judgment and Demacian Justice delete squishy carries. Take it into squishy teams; keep the Phantom Dancer line into tanky ones. After Youmuu's, take Phantom Dancer, Mortal Reminder or Voltaic Cyclosword third.",
-      runes:{...GAREN_TOP_DEFAULT_RUNES},
-      sideItems:["Mortal Reminder","Voltaic Cyclosword","Dead Man's Plate","Infinity Edge","Lord Dominik's Regards","Sterak's Gage","Mercury's Treads"],
-    },{
       // Research (2026-11-25): AddictedToBacon, "The Most Unethical Way to Get LP in League" (24 Nov 2026, two ranked
       //   wins), crediting the Garen player Elolesio. Sourced from the narration (0:00-0:40): Stormraider's Surge, Nimbus
       //   Cloak, Absolute Focus, double Adaptive shards, Doran's Blade or Long Sword start; proxy between their tier 1
