@@ -16,6 +16,8 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+- **Tier list updated for patch 26.23.** All three brackets now come from live win and pick rates. Overall: Garen and Singed are OP top, Sion and Wukong OP in the jungle, Ekko and Fizz OP mid, Kog'Maw OP bot, Taric and Leona OP support. Low Elo now reflects Iron to Silver games.
+
 ## [0.23.6.1] — 2026-11-30
 
 ### Added
