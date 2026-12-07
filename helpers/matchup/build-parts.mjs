@@ -1,5 +1,5 @@
 // The parts of a matchup build besides the rune page: items, boots, start, spells, skill
-// order and stat mods, decided from page extracts (page-extract.mjs) per tier. Pure.
+// order and stat mods, decided from per-tier totals. Pure.
 // Spec: docs/superpowers/specs/2026-12-07-full-optimal-build-design.md.
 import { acrossBrackets, decide, expectedDecide } from "./decide.mjs";
 import { SHARD_ROWS } from "./rune-legality.mjs";

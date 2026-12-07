@@ -17,7 +17,7 @@ const BRIAR_TOP_DEFAULT_RUNES = {
   secondary:      "Domination",
   secondaryRunes: ["Sudden Impact","Treasure Hunter"],
   shards:         ["Adaptive Force","Adaptive Force","Health (scaling)"],
-  reason:         "Same page as jungle. Press the Attack is the Briar Top keystone in about two thirds of games, with Conqueror now under 7%. Three Frenzy autos proc it almost instantly, and the damage amp feeds the passive healing race. Sudden Impact procs off the Q and W dashes, Coup de Grace finishes targets Frenzy has drained, and Treasure Hunter funds the snowball. Source: lolalytics, patch 26.20 (Emerald+ and all ranks agree).",
+  reason:         "Same page as jungle. Three Frenzy autos proc Press the Attack almost instantly, and the damage amp feeds the passive healing race. Sudden Impact procs off the Q and W dashes, Coup de Grace finishes targets Frenzy has drained, and Treasure Hunter funds the snowball.",
 };
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -47,7 +47,7 @@ export default {
       //   these games. Hubris first is about 13% of Hail of Blades games at a 55% win rate. Source: lolalytics,
       //   patch 26.20, Emerald+, filtered to Hail of Blades (28,760 games).
       coreNote:"The burst page. Hail of Blades makes Briar's opening W-dive autos hit hard, which suits a gank-heavy, pick-off jungle. It wins as often as Press the Attack, so choose it for the playstyle. The items stay close to the standard build: The Collector first, then Profane Hydra or Titanic Hydra (Profane's active adds a dash-in burst), then Lord Dominik's Regards. Hubris first is the main variant.",
-      runes:{ keystone:"Hail of Blades", primary:"Domination", primaryRunes:["Sudden Impact","Sixth Sense","Treasure Hunter"], secondary:"Inspiration", secondaryRunes:["Cash Back","Triple Tonic"], shards:["Adaptive Force","Adaptive Force","Health (scaling)"], reason:"The most-picked Hail of Blades page on 26.20. Hail of Blades front-loads attack speed into the first three autos after a W dive, and Sudden Impact adds lethality off every dash. Sixth Sense periodically reveals nearby wards, which keeps gank paths hidden, and Treasure Hunter funds the snowball from kill participation. The Inspiration secondary (Cash Back + Triple Tonic) trades the Precision rows for economy: gold back on each Legendary item, plus stronger potions in the early clear." },
+      runes:{ keystone:"Hail of Blades", primary:"Domination", primaryRunes:["Sudden Impact","Sixth Sense","Treasure Hunter"], secondary:"Inspiration", secondaryRunes:["Cash Back","Triple Tonic"], shards:["Adaptive Force","Adaptive Force","Health (scaling)"], reason:"Hail of Blades front-loads attack speed into the first three autos after a W dive, and Sudden Impact adds lethality off every dash. Sixth Sense periodically reveals nearby wards, which keeps gank paths hidden, and Treasure Hunter funds the snowball from kill participation. The Inspiration secondary (Cash Back + Triple Tonic) trades the Precision rows for economy: gold back on each Legendary item, plus stronger potions in the early clear." },
       sideItems:["Hubris","Titanic Hydra","Infinity Edge","Death's Dance","Guardian Angel","Edge of Night","Mercury's Treads"],
     },{
       label:"Titanic Hydra bruiser", tag:"alt",

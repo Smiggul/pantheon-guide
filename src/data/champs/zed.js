@@ -7,7 +7,7 @@ const ZED_MID_DEFAULT_RUNES = {
   secondary:      "Precision",
   secondaryRunes: ["Legend: Haste","Cut Down"],
   shards:         ["Adaptive Force","Adaptive Force","Health (scaling)"],
-  reason:         "First Strike is Zed's most common keystone on 26.20, on about 54-60% of Emerald+ mid games (OP.GG 102k games, Lolalytics 127k); Electrocute has fallen to about 17% with a lower win rate. Opening a trade with Razor Shuriken from his shadow triggers it: 7% extra damage for 3 seconds, with part of that bonus damage paid back as gold, which speeds up the Voltaic Cyclosword and Bastionbreaker spikes. Cash Back refunds 7.5% of every legendary item, Triple Tonic hands out elixirs at levels 3, 6 and 9, and Jack Of All Trades turns his mix of item stats into ability haste and adaptive force. Precision secondary: Legend: Haste lowers his basic-ability cooldowns as he farms and takes kills, and Cut Down adds damage while the target is above 60% health, which is when his all-in starts.",
+  reason:         "Opening a trade with Razor Shuriken from his shadow triggers First Strike: 7% extra damage for 3 seconds, with part of that bonus damage paid back as gold, which speeds up the Voltaic Cyclosword and Bastionbreaker spikes. Cash Back refunds 7.5% of every legendary item, Triple Tonic hands out elixirs at levels 3, 6 and 9, and Jack Of All Trades turns his mix of item stats into ability haste and adaptive force. Precision secondary: Legend: Haste lowers his basic-ability cooldowns as he farms and takes kills, and Cut Down adds damage while the target is above 60% health, which is when his all-in starts.",
 };
 
 // ══════════════════════════════════════════════════════════════════════════

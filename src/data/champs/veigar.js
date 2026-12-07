@@ -7,7 +7,7 @@ const VEIGAR_MID_DEFAULT_RUNES = {
   secondary:      "Sorcery",
   secondaryRunes: ["Manaflow Band","Transcendence"],
   shards:         ["Ability Haste","Adaptive Force","Health (scaling)"],
-  reason:         "First Strike is now Veigar's most common keystone on 26.20, on about 43% of Mid games against Arcane Comet's 34%, with Electrocute down to about 7%. It rewards opening a trade from range with Baleful Strike or Dark Matter, adding damage to the combo that follows, and its bonus gold speeds up the Rod of Ages and Archangel's Staff curve. Magical Footwear delivers free boots for him to upgrade into Sorcerer's Shoes, Biscuit Delivery covers his early mana and health while he farms stacks, and Cosmic Insight shortens his summoner spell and item cooldowns. Manaflow Band and Transcendence keep the Q-spam stacking loop paid for and shorten his cooldowns.",
+  reason:         "First Strike rewards opening a trade from range with Baleful Strike or Dark Matter, adding damage to the combo that follows, and its bonus gold speeds up the Rod of Ages and Archangel's Staff curve. Magical Footwear delivers free boots for him to upgrade into Sorcerer's Shoes, Biscuit Delivery covers his early mana and health while he farms stacks, and Cosmic Insight shortens his summoner spell and item cooldowns. Manaflow Band and Transcendence keep the Q-spam stacking loop paid for and shorten his cooldowns.",
 };
 
 const VEIGAR_MID_COMET_RUNES = {
@@ -17,7 +17,7 @@ const VEIGAR_MID_COMET_RUNES = {
   secondary:      "Domination",
   secondaryRunes: ["Cheap Shot","Ultimate Hunter"],
   shards:         ["Adaptive Force","Adaptive Force","Health (scaling)"],
-  reason:         "Arcane Comet lands on the poke that Luden's Echo and Stormsurge are built around: a Baleful Strike or Dark Matter from range calls it down, and Event Horizon holds targets in place for it. Manaflow Band and Transcendence cover his mana and cooldowns, and Gathering Storm adds AP that keeps growing through the game. Cheap Shot adds true damage on targets he has stunned, and Ultimate Hunter shortens Primordial Burst. This is the most common Comet page for Mid Veigar on 26.20.",
+  reason:         "Arcane Comet lands on the poke that Luden's Echo and Stormsurge are built around: a Baleful Strike or Dark Matter from range calls it down, and Event Horizon holds targets in place for it. Manaflow Band and Transcendence cover his mana and cooldowns, and Gathering Storm adds AP that keeps growing through the game. Cheap Shot adds true damage on targets he has stunned, and Ultimate Hunter shortens Primordial Burst.",
 };
 
 const VEIGAR_SUP_DEFAULT_RUNES = {

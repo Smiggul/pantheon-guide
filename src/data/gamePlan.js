@@ -20,14 +20,9 @@
 //  this is exactly the old App.jsx core reorder (orderCore, now here).
 //
 //  Boots: WHICH pair follows the lane opponent's damage type (Steelcaps <->
-//  Mercury's; lolalytics 30-day matchup pages: 62-83% of top laners take
-//  Steelcaps into Darius and Garen, and 55-74% take Mercury's into Teemo). WHEN follows the champion-role's own habit, from
-//  bootsTiming.js: finished before item 1 when most games do so (Garen 61%,
-//  Darius 51%, Yone 83%; 14 roles in all), otherwise after item 1. Tier-1 Boots
-//  ride in the first back only where most games buy them by 10 minutes. Level-1
-//  boots is never recommended: at most 0.6% of games in any role start with
-//  them. Matchups barely move the timing (a few points of early boots), so no
-//  matchup changes it. See CLAUDE.md "Game plan" for the numbers.
+//  Mercury's). WHEN follows our own build: first where its corePath starts with
+//  boots (Garen, Singed), otherwise after item 1. A corePath without boots takes
+//  the first pair its sideItems list. Tier-1 Boots ride in the first back.
 //
 //  Pure logic, no React. Both the UI (the plan strip in the live bar) and
 //  lcuExport.buildItemSet call it, so the client's item set follows the same
@@ -58,7 +53,6 @@ const BRUISER_CLASSES = new Set(["JUGGERNAUT", "DIVER"]);
 // The cheap Grievous Wounds part of each anti-heal item, bought in lane before the item is finished.
 const EARLY_PART = { "Chempunk Chainsword": "Executioner's Calling", "Mortal Reminder": "Executioner's Calling",
   "Morellonomicon": "Oblivion Orb", "Thornmail": "Bramble Vest" };
-import { BOOTS_TIMING } from "./bootsTiming.js";
 
 const BOOTS = ["Plated Steelcaps", "Mercury's Treads", "Sorcerer's Shoes", "Berserker's Greaves",
   "Ionian Boots of Lucidity", "Boots of Swiftness", "Gluttonous Greaves", "Symbiotic Soles"];
@@ -83,21 +77,13 @@ export function orderCore(items, mode) {
   const out = [...items]; const [d] = out.splice(di, 1); out.splice(1, 0, d); return out;
 }
 
-// ── Boots timing (bootsTiming.js) ───────────────────────────────────────────
-// first: finished boots before item 1 in most games. t1: tier-1 Boots on the
-// first back (bought by 10 minutes in most games). none: the role rarely buys
-// boots at all (Yuumi). Support data counts the quest item as item 1, so a
-// support never reads as boots-first.
-const MIN_SETS = 1000;
-export function bootsTimingOf(dd, roleName) {
-  const t = BOOTS_TIMING[`${dd}|${roleName}`];
-  if (!t) return { first: false, t1: true, none: false, data: null };
-  return {
-    first: roleName !== "Support" && t.sets >= MIN_SETS && t.first >= 50,
-    t1: t.early >= 50,
-    none: t.games > 0 && t.sets / t.games < 0.2,
-    data: t,
-  };
+// ── Boots timing ────────────────────────────────────────────────────────────
+// first: our own build starts with boots. A support's first item is the quest
+// item, so a support never reads as boots-first. none: Yuumi rides on an ally.
+const NO_BOOTS = new Set(["Yuumi"]);
+export function bootsTimingOf(dd, roleName, corePath = "") {
+  const none = NO_BOOTS.has(dd);
+  return { first: !none && roleName !== "Support" && isBoots(split(corePath)[0]), t1: !none, none };
 }
 
 // Put the boots where this champion-role finishes them: before item 1 when most
@@ -143,13 +129,12 @@ export function gamePlan({ champ, roleName, roleData, enemyClass = null, mode = 
   if (!champ || !roleData) return null;
   const base = myProfileOf(champ.dd);
   const prof = base === "AD" && isRanged(champ.dd) ? "AD_RANGED" : base;
-  const timing = bootsTimingOf(champ.dd, roleName);
-
   const authored = split(corePathFor(roleData, mode));   // corePathAhead when Ahead
+  const timing = bootsTimingOf(champ.dd, roleName, corePathFor(roleData, mode));
   const coreBoots = authored.find(isBoots) || null;
   const core = authored.filter((n) => !isBoots(n));
   const baseBoots = timing.none && !coreBoots ? null
-    : coreBoots || timing.data?.pair || DEFAULT_BOOTS[prof];
+    : coreBoots || (roleData.sideItems || []).find(isBoots) || DEFAULT_BOOTS[prof];
 
   // 1) Lane. The boots first: magic damage turns Steelcaps into Mercury's,
   // physical damage the reverse (kept against heavy CC, where the tenacity

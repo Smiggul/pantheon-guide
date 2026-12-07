@@ -58,7 +58,7 @@ for (const c of CHAMPS) {
   }
 }
 
-// Matchup data pages (public/data/matchups/, gen:matchups): every page must be complete and legal.
+// Matchup data pages (private, see matchup/read-files.mjs): every page must be complete and legal.
 for (const [dd, file] of Object.entries(readMatchupFiles(ROOT))) {
   file.pages.forEach((page, i) => { pages++; check(`matchup ${dd} page ${i}`, page, { strict: true }); });
 }

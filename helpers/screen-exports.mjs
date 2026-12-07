@@ -106,7 +106,7 @@ function checkItems(set, where) {
   }
 }
 
-// Matchup data (gen:matchups): with an opponent and no curated page, the main build
+// Matchup data (private): with an opponent and no curated page, the main build
 // imports the matchup page for the player's bracket, so every distinct one is screened.
 const MATCHUPS = readMatchupFiles(ROOT);
 const pagesFor = (champ, role, foe, alt, over, page) => {

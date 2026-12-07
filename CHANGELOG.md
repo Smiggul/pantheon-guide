@@ -16,6 +16,14 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+### Changed
+- **Better at finding your lane opponent** in champ select.
+- Starting items, boots and jungle pets follow FRGE's own builds.
+- Riot's legal notice is at the foot of the build page and in Settings.
+
+### Removed
+- **Numbers that came from other sites:** the Counters tab, win rates, the tier list, "Your pool" and counter picks in champ select, and the "Higher win rate" builds. The plan is to bring them back with our own numbers from Riot.
+
 ## [0.23.9.1] — 2026-12-07
 
 ### Changed

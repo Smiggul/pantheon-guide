@@ -5,9 +5,8 @@ import { useState, useEffect, useRef } from "react";
 //  S/A/B row list: each tier is a premium "band" with a glowing tier glyph and
 //  a flowing grid of champion tiles that stagger in on load / role switch.
 //
-//  Data is fetched at runtime from tiers.json so it can refresh on a cron
-//  independent of app releases: try the live raw-GitHub copy first (always the
-//  latest the workflow committed), fall back to the bundled copy when offline.
+//  `data` is tiers.json, loaded by data/tiers.js; without a list App.jsx does not
+//  offer this page.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const ROLES = ["Top", "Jungle", "Mid", "Bot", "Support"];
@@ -17,7 +16,7 @@ const ROLE_ICON = {
   Support: "/images/roles/position-utility.svg",
 };
 
-// Elo brackets, OP.GG-style. `key` must match the bracket keys in tiers.json.
+// Elo brackets. `key` must match the bracket keys in tiers.json.
 const BRACKETS = [
   { key: "all",  label: "Overall" },
   { key: "high", label: "High Elo" },
@@ -37,39 +36,21 @@ const TIERS = [
   { key: "C",  accent: "#6b7682", glow: "rgba(107,118,130,.22)", sub: "Not Great" },
 ];
 
-const REMOTE = "https://raw.githubusercontent.com/Smiggul/pantheon-guide/frge-gg/public/tiers.json";
-const LOCAL = "/tiers.json";
-
-export default function TierList({ S, champImg, onPick, onClose }) {
+export default function TierList({ S, data, champImg, onPick, onClose }) {
   const [role, setRole] = useState("Top");
-  const [data, setData] = useState(null);
-  const [state, setState] = useState("loading"); // loading | ready | error
   const [shown, setShown] = useState(false);      // drives the staggered reveal
   const [q, setQ] = useState("");
   const [bracket, setBracket] = useState("all");  // all | high | low (elo)
   const backdrop = "heat";                         // chosen tier-list treatment: the molten Heat Ladder
-
-  useEffect(() => {
-    let cancelled = false;
-    const done = (j) => { if (!cancelled) { setData(j); setState("ready"); } };
-    fetch(REMOTE, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .catch(() => fetch(LOCAL).then((r) => r.json()))
-      .then(done)
-      .catch(() => { if (!cancelled) setState("error"); });
-    return () => { cancelled = true; };
-  }, []);
 
   // Re-run the stagger on role / bracket change.
   useEffect(() => {
     setShown(false);
     const t = requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
     return () => cancelAnimationFrame(t);
-  }, [role, state, bracket]);
+  }, [role, bracket]);
 
-  // New format nests roles under brackets:{all,high,low}; fall back to the old
-  // flat {roles} shape (treated as "Overall") so older tiers.json still renders.
-  const bracketData = data?.brackets?.[bracket] || data?.brackets?.all || data?.roles || {};
+  const bracketData = data.brackets[bracket] || data.brackets.all || {};
   const roleData = bracketData?.[role] || {};
   const query = q.trim().toLowerCase();
   const matches = (name) => !query || name.toLowerCase().includes(query);
@@ -160,9 +141,7 @@ export default function TierList({ S, champImg, onPick, onClose }) {
               background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.12)", padding: "3px 9px",
               borderRadius: "20px", textTransform: "uppercase" }}>{data?.region || "EUW"}</span>
             <span style={{ fontSize: "10.5px", color: "rgba(255,255,255,.35)" }}>
-              {state === "ready" && data?.updated
-                ? `${/seed/i.test(data?.source || "") ? "Seed" : "Live"} · updated ${data.updated}`
-                : state === "loading" ? "Loading live data…" : "Offline"}
+              {data.updated ? `Updated ${data.updated}` : ""}
             </span>
           </div>
         </div>
@@ -171,7 +150,7 @@ export default function TierList({ S, champImg, onPick, onClose }) {
             border: "1px solid rgba(255,255,255,.14)", background: "rgba(255,255,255,.04)", color: "#e8e8ea", outline: "none" }} />
       </div>
 
-      {/* Selectors — roles on the left, elo bracket on the right (OP.GG-style) */}
+      {/* Selectors — roles on the left, elo bracket on the right */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center",
         gap: "12px", flexWrap: "wrap", marginBottom: "22px" }}>
         {/* Role selector — premium segmented pills */}
@@ -215,12 +194,6 @@ export default function TierList({ S, champImg, onPick, onClose }) {
       </div>
 
       {/* Tier bands */}
-      {state === "error" && (
-        <div style={{ color: "rgba(255,255,255,.5)", fontSize: "13px", padding: "40px 0" }}>
-          Couldn't load tier data. It refreshes from live sites on a schedule — try again shortly.
-        </div>
-      )}
-      {state !== "error" && (
         <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
           {TIERS.map((t) => {
             const champs = (roleData[t.key] || []).filter(matches);
@@ -256,12 +229,10 @@ export default function TierList({ S, champImg, onPick, onClose }) {
             );
           })}
         </div>
-      )}
 
       <div style={{ marginTop: "26px", fontSize: "10px", color: "rgba(255,255,255,.28)" }}>
         {bracket === "all" ? "Overall" : bracket === "high" ? "High Elo (Master+)" : "Low Elo (Emerald & below)"}
-        {" · "}{data?.region || "EUW"} · win rate + presence, refreshed independently of app releases.
-        Click any champion to open their FRGE build.{data?.source ? ` · ${data.source}` : ""}
+        {" · "}{data?.region || "EUW"} · {data.source}
       </div>
     </div>
   );

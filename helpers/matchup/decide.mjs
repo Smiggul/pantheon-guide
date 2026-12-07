@@ -1,5 +1,5 @@
 // Matchup decisions: the owner's rule, rank-bracket fallback, legal rune pages and the
-// scaling verdict. Pure functions, shared by the generator (helpers/gen-matchup-data.mjs)
+// scaling verdict. Pure functions, shared by the matchup builder
 // and its tests. Research behind the thresholds: .scratch/matchup-research/report.md.
 //
 // The rule (memory: frge-winrate-over-pickrate): take the most common option; switch to a
@@ -57,7 +57,6 @@ export function acrossBrackets(byBracket, start, opts = {}, decider = decide) {
 }
 
 // statsByBracket[bracket][runeName] = { primary?: {wr, n}, secondary?: {wr, n} }
-// (lolalytics' runes.stats: index 0 = taken in the primary tree, index 1 = as secondary).
 const optionsFor = (stats, names, use, roleStats) =>
   names.map((id) => {
     const o = { id, ...(stats?.[id]?.[use] || { wr: 0, n: 0 }) };
@@ -81,9 +80,7 @@ const treeOptions = (stats, roleStats, trees, names) => names.map((t) => {
 
 /**
  * A legal rune page chosen from matchup data, or null when it cannot be completed legally
- * (the caller keeps staticPage). Shards stay the static page's: lolalytics pools shard
- * stats across rows (Adaptive Force and Health scaling sit in two rows each), so a row's
- * shard cannot be read from the data.
+ * (the caller keeps staticPage). Shards stay the static page's.
  */
 export function runePage(statsByBracket, trees, start, staticPage, opts = {}) {
   const treeNames = Object.keys(trees);
@@ -157,7 +154,7 @@ export function runePage(statsByBracket, trees, start, staticPage, opts = {}) {
   return { keystone, primary, primaryRunes, secondary, secondaryRunes, shards: staticPage?.shards, bracket: ks.bracket };
 }
 
-// lolalytics game-length buckets: 1 <15, 2 15-20, 3 20-25, 4 25-30, 5 30-35, 6 35-40, 7 40+.
+// Game-length buckets in minutes: 1 <15, 2 15-20, 3 20-25, 4 25-30, 5 30-35, 6 35-40, 7 40+.
 const BUCKET_START = { 1: 0, 2: 15, 3: 20, 4: 25, 5: 30, 6: 35, 7: 40 };
 const MIN_END_GAMES = 100; // games needed in the early and the late window
 const MIN_BUCKET_GAMES = 30; // a bucket below this cannot mark the turning minute

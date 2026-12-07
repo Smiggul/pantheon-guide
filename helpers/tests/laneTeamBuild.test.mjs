@@ -171,3 +171,9 @@ test("the rune page reaches the client as \"FRGE-Optimal <champion>\"", () => {
   assert.equal(exp.runePage.name, "FRGE-Optimal Volibear");
   assert.ok(exp.itemSet.title.startsWith("FRGE.GG"), "item sets keep the prefix main.cjs replaces by");
 });
+
+test("boots open the build where the champion's own build opens with them", () => {
+  const data = { ...DATA, pairs: { "Garen|Top|Fiora": pair([3071, 6333, 3742], null, null, { boots: 3047 }) } };
+  const b = laneTeamBuild(args(C("Garen"), FIORA, { data }));
+  assert.deepEqual(split(b.corePath).slice(0, 2), ["Plated Steelcaps", "Black Cleaver"]);
+});

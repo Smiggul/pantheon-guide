@@ -84,27 +84,27 @@ test("a row without data keeps the static rune when the trees match", () => {
 test("no keystone data returns null", () => assert.equal(runePage({}, TREES, "low", STATIC), null));
 
 // --- scaling verdict --------------------------------------------------------
-// lolalytics sidebar.time, Emerald+, 30 days to 2026-10-22.
+// Made-up games and wins per game-length bucket.
 const T = (time, timeWin) => ({ time, timeWin });
-const IRELIA_VS_KAYLE = T({ 1: 37, 2: 289, 3: 683, 4: 1150, 5: 847, 6: 313, 7: 97 }, { 1: 26, 2: 211, 3: 499, 4: 608, 5: 391, 6: 116, 7: 48 });
-const KAYLE_VS_IRELIA = T({ 1: 38, 2: 296, 3: 673, 4: 1133, 5: 835, 6: 307, 7: 92 }, { 1: 14, 2: 85, 3: 196, 4: 570, 5: 485, 6: 200, 7: 51 });
-const IRELIA_TOP = T({ 1: 3092, 2: 25850, 3: 50029, 4: 85922, 5: 64818, 6: 25328, 7: 8314 }, { 1: 1774, 2: 14969, 3: 29016, 4: 44243, 5: 30721, 6: 11928, 7: 3917 });
-const KAYLE_TOP = T({ 1: 1201, 2: 8584, 3: 21754, 4: 44185, 5: 36222, 6: 14957, 7: 4881 }, { 1: 569, 2: 3833, 3: 9063, 4: 23158, 5: 21558, 6: 9070, 7: 2958 });
-const AATROX_VS_AKALI = T({ 1: 44, 2: 427, 3: 713, 4: 1363, 5: 1117, 6: 483, 7: 187 }, { 1: 20, 2: 248, 3: 400, 4: 703, 5: 584, 6: 262, 7: 108 });
-const AATROX_TOP = T({ 1: 3771, 2: 34743, 3: 63027, 4: 119112, 5: 92614, 6: 39026, 7: 13793 }, { 1: 2040, 2: 18968, 3: 32794, 4: 61481, 5: 47032, 6: 19472, 7: 6987 });
+const GAMES = { 1: 40, 2: 300, 3: 700, 4: 1200, 5: 900, 6: 300, 7: 100 };
+const wins = (rate) => Object.fromEntries(Object.entries(GAMES).map(([b, n]) => [b, Math.round(n * rate[b])]));
+const ROLE = T(GAMES, wins({ 1: 0.5, 2: 0.5, 3: 0.5, 4: 0.5, 5: 0.5, 6: 0.5, 7: 0.5 }));
+const FADES = T(GAMES, wins({ 1: 0.7, 2: 0.7, 3: 0.7, 4: 0.54, 5: 0.46, 6: 0.38, 7: 0.4 }));
+const OUTSCALES = T(GAMES, wins({ 1: 0.3, 2: 0.3, 3: 0.3, 4: 0.45, 5: 0.56, 6: 0.65, 7: 0.6 }));
+const EVEN = T(GAMES, wins({ 1: 0.51, 2: 0.5, 3: 0.51, 4: 0.5, 5: 0.51, 6: 0.5, 7: 0.51 }));
 
-test("Irelia vs Kayle fades, turning at 30 min", () => {
-  assert.deepEqual(scalingVerdict(IRELIA_VS_KAYLE, IRELIA_TOP), { verdict: "fade", turnMinute: 30 });
+test("strong early and weak late fades, turning at 30 min", () => {
+  assert.deepEqual(scalingVerdict(FADES, ROLE), { verdict: "fade", turnMinute: 30 });
 });
-test("Kayle vs Irelia outscales, turning at 35 min", () => {
-  assert.deepEqual(scalingVerdict(KAYLE_VS_IRELIA, KAYLE_TOP), { verdict: "outscale", turnMinute: 35 });
+test("weak early and strong late outscales, turning at 30 min", () => {
+  assert.deepEqual(scalingVerdict(OUTSCALES, ROLE), { verdict: "outscale", turnMinute: 30 });
 });
 test("an even pair is even with no turning minute", () => {
-  assert.deepEqual(scalingVerdict(AATROX_VS_AKALI, AATROX_TOP), { verdict: "even", turnMinute: null });
+  assert.deepEqual(scalingVerdict(EVEN, ROLE), { verdict: "even", turnMinute: null });
 });
 test("too few games returns null", () => {
-  assert.equal(scalingVerdict(T({ 1: 10, 6: 10 }, { 1: 5, 6: 5 }), AATROX_TOP), null);
-  assert.equal(scalingVerdict(AATROX_VS_AKALI, null), null);
+  assert.equal(scalingVerdict(T({ 1: 10, 6: 10 }, { 1: 5, 6: 5 }), ROLE), null);
+  assert.equal(scalingVerdict(EVEN, null), null);
 });
 
 // --- expected win rate (owner, 2026-12-01): switch when the expected gain is 1+ point ---

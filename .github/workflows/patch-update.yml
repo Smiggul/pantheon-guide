@@ -115,24 +115,18 @@ jobs:
           fi
           cat gen-abilities.txt
 
-      # The tier list (public/tiers.json, which the app fetches live from
-      # frge-gg). It reads OP.GG and lolalytics pages, which are unofficial, so
-      # a failure (blocked, page changed) keeps the previous list and says so
-      # in the PR instead of failing the update. On patch day the sites may
-      # still serve the previous patch; the script labels the list with the
-      # patch the data is from and prints a note when that differs.
-      - name: Regenerate the tier list
+      # Riot's own list of which positions each champion plays (the lane opponent
+      # guess reads it). Also from CommunityDragon's folder for this patch, so it
+      # fails the same way: the previous file stays and the PR says so.
+      - name: Regenerate champion positions
         if: steps.check.outputs.outdated == 'true'
         run: |
-          if node helpers/gen-tiers.mjs > gen-tiers.txt 2>&1; then
-            printf '\n---\n\n### Tier list regenerated\n\n```\n' >> patch-report.md
-            sed '/^No OP.GG data/,$d' gen-tiers.txt >> patch-report.md
-          else
-            printf '\n---\n\n### Tier list not regenerated\n\n`public/tiers.json` still holds the previous list. Run `npm run gen:tiers` by hand.\n\n```\n' >> patch-report.md
-            cat gen-tiers.txt >> patch-report.md
+          if ! node helpers/gen-champ-positions.mjs > gen-positions.txt 2>&1; then
+            printf '\n---\n\n### Champion positions not regenerated\n\n`src/data/champPositions.js` still holds the previous patch. Re-run `npm run gen:positions`.\n\n```\n' >> patch-report.md
+            cat gen-positions.txt >> patch-report.md
+            printf '```\n' >> patch-report.md
           fi
-          printf '```\n' >> patch-report.md
-          cat gen-tiers.txt
+          cat gen-positions.txt
 
       # A removed or Arena-only item still has a NAME in Data Dragon, so the diff
       # and the build both pass it. This asks Riot's own map flags instead, and
@@ -168,4 +162,5 @@ jobs:
             src/data/lcuData.js
             src/data/champSkins.js
             src/data/abilities.js
+            src/data/champPositions.js
           body-path: patch-report.md

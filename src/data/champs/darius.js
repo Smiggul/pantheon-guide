@@ -7,7 +7,7 @@ const DARIUS_TOP_DEFAULT_RUNES = {
   secondary:      "Sorcery",
   secondaryRunes: ["Axiom Arcanist","Celerity"],
   shards:         ["Attack Speed","Adaptive Force","Health (scaling)"],
-  reason:         "The live meta page (u.gg / mobalytics 26.15, ~54% WR): Conqueror stacks fast in Darius's spin-to-win trades for the AD + omnivamp to snowball a lead. Triumph heals off takedowns to chain Noxian Guillotine resets, Legend: Alacrity speeds the trade cadence, Last Stand rewards the low-HP brawls he lives on. Sorcery secondary — Axiom Arcanist amps his ability burst and Celerity adds move speed to stick with Apprehend on the tempo/lethality build.",
+  reason:         "Conqueror stacks fast in Darius's spin-to-win trades for the AD + omnivamp to snowball a lead. Triumph heals off takedowns to chain Noxian Guillotine resets, Legend: Alacrity speeds the trade cadence, Last Stand rewards the low-HP brawls he lives on. Sorcery secondary — Axiom Arcanist amps his ability burst and Celerity adds move speed to stick with Apprehend on the tempo/lethality build.",
 };
 
 // Research (2026-10-26, patch 16.21, lolalytics Emerald+, 14,199 games, 52.8% WR, tier S-): Stormraider's Surge with
