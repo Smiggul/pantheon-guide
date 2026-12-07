@@ -1,20 +1,27 @@
-// The "FRGE-Optimal" build (spec: 2026-11-30 dynamic matchup builds): the matchup
-// data's rune page and its first three item slots for this lane opponent at the player's
-// rank, ordered by who outscales whom, with the enemy team's answers from gamePlan.
-// Shaped like an alternate, so buildExport and gamePlan treat it like one.
+// The "FRGE-Optimal" build (spec: 2026-12-07 full Optimal build): the whole build the
+// matchup data gives for this lane opponent at the player's rank. Runes and stat mods,
+// skill order, spells, start, boots and five items, with the enemy team's answers from
+// gamePlan on top. Shaped like an alternate, so buildExport and gamePlan treat it like one.
 //
-// Order by the scaling verdict (matchup-data.json, relative to the champion's own curve):
-//   fade      you win early: gamePlan's damage-first order ("ahead"), defensive answers last
-//   outscale  you win late: gamePlan's survive-first order ("behind"), lane answers early
-//   even      the player's own Ahead / Even-Behind choice, today's plan
+// Items 1 to 3 (corePath) are fixed, in the data's buying order. Items 4 and 5 (flexItems)
+// give way to what the enemy team calls for.
+//
+// The team's answers by the scaling verdict (relative to the champion's own curve):
+//   fade      you win early ("ahead"): the answers come after item 3
+//   outscale  you win late ("behind"): an armor or magic resist answer comes before item 3
+//   even      the player's own Ahead / Even-Behind choice
 // A team with 4+ champions of one damage type gets its resist answer in mid game, not late.
 import { matchupFor, dynamicRunesFor } from "./matchupData.js";
 import { gamePlan, isBoots } from "./gamePlan.js";
 import { teamThreats } from "./enemyTeam.js";
+import { itemsClash } from "./itemGroups.js";
+import { skillSequenceOf } from "./skillOrders.js";
+import { PET_INFO } from "./junglePets.js";
 
 export const LANE_TEAM_LABEL = "FRGE-Optimal";
 export const PLAN_LINE = { fade: "Win lane, end early", outscale: "Safe lane, you outscale" };
 const TEAM_LEAN = 4;
+const CORE_ITEMS = 3, FULL_ITEMS = 5;
 const RESIST_WHY = /^(armor against their physical damage|magic resist against their casters)$/;
 const split = (p) => String(p || "").split("›").map((s) => s.trim()).filter(Boolean);
 const join = (items) => items.join("  ›  ");
@@ -41,20 +48,16 @@ export function laneTeamBuild({ champ, role, foe, enemies = [], mode = "behind",
   const verdict = m?.scaling?.verdict || null;
   const outMode = verdict === "fade" ? "ahead" : verdict === "outscale" ? "behind" : mode;
 
-  // Items: the matchup's choice for slots 1-3, then the authored core, same length as the core.
+  // The matchup's items, topped up from the champion's own build where the data runs out.
   const authored = split(roleData.corePath);
-  const authoredItems = authored.filter((n) => !isBoots(n));
-  // An item can lead two slots (about a quarter of pairs): the later slot then gives its next pick.
-  const picks = [];
-  for (const slot of (m?.items || []).slice(0, 3)) {
-    const name = (slot || []).map(([id]) => data?.itemNames?.[id]).find((n) => n && !isBoots(n) && !picks.includes(n));
-    if (name) picks.push(name);
+  const items = [...m.path];
+  for (const n of [...authored, ...(roleData.sideItems || [])]) {
+    if (items.length >= FULL_ITEMS) break;
+    if (!isBoots(n) && !items.includes(n) && !items.some((x) => itemsClash(x, n))) items.push(n);
   }
-  let core = picks.length
-    ? [...new Set([...picks, ...authoredItems])].slice(0, Math.max(authoredItems.length, picks.length))
-    : authoredItems;
-  const boots = authored.find(isBoots);
-  let corePath = picks.length ? join(boots ? [core[0], boots, ...core.slice(1)] : core) : roleData.corePath;
+  let core = items.slice(0, CORE_ITEMS);
+  const boots = m.boots || authored.find(isBoots);
+  let corePath = join(boots ? [core[0], boots, ...core.slice(1)] : core);
 
   // A strong team damage lean: its resist answer moves to item 2 (mid game).
   let leanAnswer = null;
@@ -62,20 +65,30 @@ export function laneTeamBuild({ champ, role, foe, enemies = [], mode = "behind",
   const team = dds.length >= 2 ? teamThreats(dds) : null;
   if (team && (team.ad >= TEAM_LEAN || team.ap >= TEAM_LEAN)) {
     // Asked with item 1 alone, so the answer cannot spill past the plan's cap.
-    const plan = gamePlan({ champ, roleName: role, roleData: { ...roleData, corePath: core[0], corePathAhead: undefined },
+    const plan = gamePlan({ champ, roleName: role, roleData: { ...roleData, corePath: core[0], corePathAhead: undefined, fromMatchup: true },
       enemyClass, mode: outMode, foe, enemies, page: runes });
     const answer = (plan?.phases || []).flatMap((p) => p.items).find((i) => i.tag === "team" && RESIST_WHY.test(i.why || ""));
-    if (answer) {
+    if (answer && !core.some((n) => itemsClash(n, answer.name))) {
       leanAnswer = answer.name;
       core = [core[0], leanAnswer, ...core.slice(1).filter((n) => n !== leanAnswer)];
       corePath = join(boots ? [core[0], boots, ...core.slice(1)] : core);
     }
   }
 
+  const pet = role === "Jungle" ? (m.start || []).find((n) => PET_INFO[n]) : null;
   return {
     label: LANE_TEAM_LABEL,
     tag: "laneTeam",
+    fromMatchup: true,
     corePath,
+    flexItems: items.slice(CORE_ITEMS).filter((n) => n !== leanAnswer && !(leanAnswer && itemsClash(n, leanAnswer))),
+    start: m.start,
+    ...(pet ? { pet } : {}),
+    ...(m.quest ? { supportItem: m.quest } : {}),
+    ...(m.spells ? { spells: m.spells } : {}),
+    // Never an order without its own sequence: the role may pin one for another order.
+    ...(m.skillOrder ? { skillOrder: m.skillOrder,
+      skillSequence: m.skillSequence || skillSequenceOf(null, null, { skillOrder: m.skillOrder }) } : {}),
     sideItems: roleData.sideItems,
     runes,
     verdict,

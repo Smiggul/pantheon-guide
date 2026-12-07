@@ -22,6 +22,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { readMatchupFiles } from "./matchup/read-files.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ver = fs.readFileSync(path.join(ROOT, "public", "ddragon", "version.txt"), "utf8").trim();
@@ -82,10 +83,8 @@ START_SETS.forEach((set, i) => {
 });
 
 // The matchup data's items (gen:matchups) reach the "FRGE-Optimal" build's item set.
-const matchupFile = path.join(ROOT, "public", "data", "matchup-data.json");
-if (fs.existsSync(matchupFile)) {
-  const { itemNames } = JSON.parse(fs.readFileSync(matchupFile, "utf8"));
-  for (const [id, n] of Object.entries(itemNames || {})) note(n, `matchup data item ${id}`);
+for (const [dd, file] of Object.entries(readMatchupFiles(ROOT))) {
+  for (const [id, n] of Object.entries(file.items)) note(n, `matchup data item ${id} (${dd})`);
 }
 
 // The client export resolves names through lcuData's ITEM_IDS, which

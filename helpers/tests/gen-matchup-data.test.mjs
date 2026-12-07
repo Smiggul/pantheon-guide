@@ -11,6 +11,10 @@ const ROOT = path.resolve(HERE, "..", "..");
 const fx = (name) => JSON.parse(fs.readFileSync(path.join(HERE, "fixtures", `${name}.json`), "utf8"));
 const TREES = loadRuneTrees(ROOT);
 const NAMES = await runeNamesById(ROOT);
+// The bundled item list has names only; starting items get their price, the rest count as finished.
+const START_GOLD = { 1055: 450, 2003: 50, 3865: 400 };
+const ITEMS = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(ROOT, "public", "ddragon", "data", "item.json"), "utf8")).data)
+  .map(([id, i]) => [id, { name: i.name, maps: { 11: true }, gold: { total: START_GOLD[id] ?? 3000, purchasable: true } }]));
 const VOLI_STATIC = { keystone: "Lethal Tempo", primary: "Precision", primaryRunes: ["Triumph", "Legend: Haste", "Last Stand"],
   secondary: "Resolve", secondaryRunes: ["Demolish", "Revitalize"], shards: ["Attack Speed", "Adaptive Force", "Health (scaling)"] };
 const IRELIA_STATIC = { keystone: "Conqueror", primary: "Precision", primaryRunes: ["Triumph", "Legend: Alacrity", "Last Stand"],
@@ -19,7 +23,7 @@ const IRELIA_STATIC = { keystone: "Conqueror", primary: "Precision", primaryRune
 const voli = (tiers) => pairData({
   vsByTier: Object.fromEntries(tiers.map((t) => [t, fx("volibear_top_vs_fiora")])),
   roleByTier: Object.fromEntries(tiers.map((t) => [t, fx("volibear_top")])),
-  staticPage: VOLI_STATIC, trees: TREES, runeNames: NAMES,
+  staticPage: VOLI_STATIC, trees: TREES, runeNames: NAMES, items: ITEMS,
 });
 
 test("tiers map to the three brackets", () => {
@@ -30,16 +34,16 @@ test("writes all three brackets for fixture pages", () => {
   const d = voli(["emerald_plus"]);
   for (const b of ["low", "mid", "high"]) {
     assert.ok(d.runes[b], `runes.${b}`);
-    assert.ok(d.items[b]?.length === 5, `items.${b} has 5 slots`);
+    assert.ok(Array.isArray(d.path[b]), `path.${b}`);
   }
   // No low/mid pages: those brackets fall back to the high data.
   assert.equal(d.runes.low.bracket, "high");
   // Volibear vs Fiora at Emerald+ keeps Lethal Tempo (research 2026-11-30).
   assert.equal(d.runes.high.keystone, "Lethal Tempo");
-  // Slot 1: the rule's choice first, then the next most common, each [id, wr, games, minute].
-  const [first] = d.items.high[0];
-  assert.equal(first.length, 4);
-  assert.ok(first[2] >= 150);
+  // Five items in buying order, none twice (the fixture's item pages are whole).
+  assert.equal(new Set(d.path.high).size, d.path.high.length);
+  assert.equal(d.path.high.length, 5);
+  assert.ok(d.decided.high >= 1, "the matchup decided something");
 });
 
 test("brackets are tier sums", () => {
@@ -93,21 +97,44 @@ test("compactBrackets: rune pages that differ only in the bracket they were deci
   assert.deepEqual(c.runes, { low: "mid", mid: "high", high: { keystone: "Lethal Tempo", primaryRunes: ["Triumph"] } });
 });
 
-// Items follow the rune rule (owner, 2026-12-01): expected win rate, switch on a 1+ point gain.
-const itemPage = (rows) => ({ runes: { stats: {} }, item1: rows, sidebar: { time: { time: { 4: 1000 }, timeWin: { 4: 500 } } } });
-test("item slot follows the expected win rate, not the 2-SE rule", () => {
-  // Matchup: 3001 50% over 1,000 games, 3002 54% over 400. The 2-SE rule keeps 3001 (gap 4 < 5.9);
-  // shrunk toward the champion's own 53% for 3002, the expected gain is about 3.6 points.
-  const vs = itemPage([[3001, 50, 70, 1000, 12], [3002, 54, 28, 400, 12]]);
-  const role = itemPage([[3001, 50, 75, 10000, 12], [3002, 53, 22, 3000, 12]]);
-  const d = pairData({ vsByTier: { emerald_plus: vs }, roleByTier: { emerald_plus: role }, staticPage: VOLI_STATIC, trees: TREES, runeNames: NAMES });
-  assert.equal(d.items.high[0][0][0], 3002);
-  assert.equal(d.items.high[0][1][0], 3001); // the most common stays listed next
+// A whole build from one page each: every part follows the rule of 2026-12-01.
+const FULL = (over = {}) => ({ header: { n: 2000, wr: 50 }, runes: { stats: {} }, sidebar: { time: { time: { 4: 1000 }, timeWin: { 4: 500 } } },
+  spells: [["4_14", 50, 80, 900], ["4_12", 49, 20, 200]], startSet: [["1055_2003", 50, 80, 900], ["1055", 60, 10, 200]],
+  skillOrder: [["QEW", 50, 90, 900]], skill15: [[132114131343322, 50, 60, 800]], boots: [[9999, 20, 10, 5000], [3047, 50, 60, 900]],
+  mods: [[[5005, 5008, 5001], 50, 600]], item1: [[6692, 50, 70, 900, 12]], item2: [[3071, 50, 70, 900, 18]], ...over });
+const full = (page, role = "Top") => pairData({ vsByTier: { emerald_plus: page }, roleByTier: { emerald_plus: page },
+  staticPage: VOLI_STATIC, trees: TREES, runeNames: NAMES, items: ITEMS, role });
+test("a pair carries the whole build", () => {
+  const d = full(FULL());
+  assert.deepEqual(d.spells.high, ["Flash", "Ignite"]);
+  assert.equal(d.start.high, "1055_2003");
+  assert.equal(d.skill.high, "QEW|QEWQQRQEQEREEWW" + "RWW");
+  assert.equal(d.boots.high, 3047, "'no boots' is not a choice");
+  assert.deepEqual(d.path.high, [6692, 3071]);
+  assert.equal(d.quest.high, null);
+  assert.deepEqual(d.spells.low, d.spells.high, "low falls back upwards");
 });
-
-test("item slot keeps the most common inside a 1-point expected gain", () => {
-  const vs = itemPage([[3001, 50, 70, 1000, 12], [3002, 51, 28, 400, 12]]);
-  const role = itemPage([[3001, 50, 75, 10000, 12], [3002, 50.5, 22, 3000, 12]]);
-  const d = pairData({ vsByTier: { emerald_plus: vs }, roleByTier: { emerald_plus: role }, staticPage: VOLI_STATIC, trees: TREES, runeNames: NAMES });
-  assert.equal(d.items.high[0][0][0], 3001);
+test("Mejai's is never recommended: its win rate says the buyer was already ahead", () => {
+  const d = full(FULL({ item1: [[3041, 78, 60, 900, 9], [6692, 50, 40, 600, 12]] }));
+  assert.equal(d.path.high[0], 6692);
+});
+test("a support's quest item is its own field, not an item slot", () => {
+  const d = full(FULL({ startSet: [["3865_2003_2003", 50, 90, 900]], item1: [[3877, 50, 80, 900, 10], [3179, 50, 20, 300, 12]] }), "Support");
+  assert.equal(d.quest.high, 3877);
+  assert.deepEqual(d.path.high, [3179, 3071]);
+  assert.equal(d.start.high, "3865_2003_2003");
+});
+test("a champion's file: rune pages stored once, and the app reads back what was decided", async () => {
+  const { packChampion } = await import("../matchup/pair-data.mjs");
+  const { matchupFor } = await import("../../src/data/matchupData.js");
+  const d = voli(["iron", "gold", "emerald_plus"]);
+  const file = packChampion({ "Volibear|Top|Fiora": d, "Volibear|Top|Garen": d }, ITEMS, { patch: "x" });
+  assert.equal(file.pages.length, new Set(file.pages.map((p) => JSON.stringify(p))).size, "no page twice");
+  for (const b of ["low", "mid", "high"]) {
+    const m = matchupFor(JSON.parse(JSON.stringify(file)), "Volibear", "Top", "Garen", b);
+    const { bracket: _b, ...page } = d.runes[b]; // eslint-disable-line no-unused-vars
+    assert.deepEqual(m.runes, JSON.parse(JSON.stringify(page)));
+    assert.deepEqual(m.path, d.path[b].map((id) => ITEMS[id].name));
+  }
+  assert.ok(JSON.stringify(file.pairs["Volibear|Top|Fiora"]).length < 700);
 });

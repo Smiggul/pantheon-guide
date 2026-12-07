@@ -22,7 +22,7 @@ import { analyzeEnemyTeam } from "./data/enemyTeam.js";
 import { laneOpponent } from "./data/laneOpponent.js";
 import { shownVersion } from "./data/appVersion.js";
 import { gamePlan } from "./data/gamePlan.js";
-import { corePathFor } from "./data/corePath.js";
+import { corePathFor, withAlt } from "./data/corePath.js";
 import { laneCountersOf } from "./data/laneCounters.js";
 import { poolPick, poolLead } from "./data/poolPick.js";
 import { bestCountersVsComp, THREAT_LABEL } from "./data/counterPicker.js";
@@ -37,6 +37,7 @@ import { loadMatchupData, dynamicRunesFor, matchupFor, runeResetKey } from "./da
 import { loadMatchupRates, ratesFor, rateVs, banList } from "./data/matchupRates.js";
 import { laneTeamBuild, liveEnemies as liveEnemyDds } from "./data/laneTeamBuild.js";
 import { buildOptions, LANE_TEAM_KEY } from "./data/buildOptions.js";
+import { matchupImportKey, followsOpponentInGame } from "./data/champSelectImport.js";
 import { bracketForTiers, clientUp, readRank } from "./data/rankBracket.js";
 
 // ── Live champ-select lookup maps (LCU numeric championId ↔ app champ) ────────
@@ -522,8 +523,8 @@ export default function App() {
   // recommendation below is computed before that state exists.
   const [matchupFoe,   setMatchupFoe]   = useState(null);
   const foeChamp = matchupFoe ? CHAMPS.find((c) => c.display === matchupFoe) || null : null;
-  // Matchup data (public/data/matchup-data.json, loaded once; null = today's static pages)
-  // and the player's rank bracket from the League client (high without it).
+  // Matchup data (this PC's matchups folder, the selected champion's file; null = today's
+  // static pages) and the player's rank bracket from the League client (high without it).
   const [matchupData, setMatchupData] = useState(null);
   // The enemy team's locked picks (DDragon ids) for the game plan in the export
   // (a ref, read by the auto-import) and the FRGE-Optimal build (state, read in
@@ -534,7 +535,7 @@ export default function App() {
   const [csState, setCsState]   = useState(null);   // last session summary from main
   const [csFrozen, setCsFrozen] = useState(null);   // last locked matchup, kept on screen in-game
   const [rankBracket, setRankBracket] = useState("high");
-  useEffect(() => { let live = true; loadMatchupData().then((d) => { if (live) setMatchupData(d); }); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; loadMatchupData(champ.dd).then((d) => { if (live) setMatchupData(d); }); return () => { live = false; }; }, [champ.dd]);
   // Lane win rates (public/data/matchup-rates.json): the Counters tab, the rate beside
   // the opponent and the bans. null = the hand-picked bans and no Counters tab.
   const [matchupRates, setMatchupRates] = useState(null);
@@ -995,7 +996,7 @@ useEffect(() => {
   const [applyState, setApplyState] = useState(null); // null | "sending" | {ok,msg}
   // The last build that reached the client this champ select, so the in-game
   // view shows exactly that and never a build that was not imported.
-  // { champDd, role, altLabel, foe, runes, exp, at }; cleared when a new champ
+  // { champDd, role, alt, foe, runes, exp, at }; cleared when a new champ
   // select starts.
   const [lastImport, setLastImport] = useState(null);
   // runesOverride: a page to send instead of the live one. The matchup strip uses
@@ -1030,7 +1031,7 @@ useEffect(() => {
         const items = res.itemStatus != null && res.itemStatus < 300;
         setApplyState({ ok: true, msg: items ? "Runes + items imported" : "Runes imported" });
         setLastImport({ champDd: champ.dd, role: forgeHasItems ? forgeRoleEff : currentRole,
-          altLabel: activeAlt?.label || null, foe: foeChamp?.display || null,
+          alt: activeAlt, foe: foeChamp?.display || null,
           runes: runesOverride || runeSel, exp: payload, at: Date.now() });
       } else {
         setApplyState({ ok: false, msg: res?.error || `Failed (rune ${res?.runeStatus ?? "?"})` });
@@ -1094,7 +1095,7 @@ useEffect(() => {
       const p = buildExport(champObj, role, classRef.current, altRef.current, runeSelRef.current,
         null, foeRef.current, { mode: modeRef.current, enemies: enemiesRef.current });
       return window.frge.applyBuild({ runePage: p.runePage, itemSet: p.itemSet }).then((r) => {
-        if (r?.ok) setLastImport({ champDd: champObj.dd, role, altLabel: altRef.current?.label || null,
+        if (r?.ok) setLastImport({ champDd: champObj.dd, role, alt: altRef.current,
           foe: foeRef.current?.display || null, runes: runeSelRef.current, exp: p, at: Date.now() });
         return r;
       });
@@ -1741,11 +1742,13 @@ useEffect(() => {
     // Browsing a matchup must not decide what champ select shows or imports.
     else { setVsPick(null); setPageTab("build"); }
   }, [inChampSelect]);
-  // An opponent picked while browsing opens the matchup's own build; clearing it goes
-  // back to the main one. Runs after the reset on a champion or role change (above).
+  // A known opponent opens the matchup's own build, picked while browsing or read from
+  // champ select; without one it goes back to the main build. Another build picked by hand
+  // stays until the opponent changes. Runs after the reset on a champion or role change (above).
+  const hasOptimal = !!laneTeam;
   useEffect(() => {
-    setAltBuildIdx((i) => (vsPick ? LANE_TEAM_IDX : i === LANE_TEAM_IDX ? -1 : i));
-  }, [vsPick, champ.id, currentRole, LANE_TEAM_IDX]);
+    setAltBuildIdx((i) => (foeDisplayNow && hasOptimal ? LANE_TEAM_IDX : !foeDisplayNow && i === LANE_TEAM_IDX ? -1 : i));
+  }, [foeDisplayNow, hasOptimal, champ.id, currentRole, LANE_TEAM_IDX]);
   // In game the app shows only the imported build (InGameView); "Full guide"
   // opts out until the next game.
   const [inGameGuide, setInGameGuide] = useState(false);
@@ -1793,14 +1796,25 @@ useEffect(() => {
   const planEnemies = csEnemyAnalysis ? csEnemyAnalysis.members.map((m) => m.dd) : [];
   const plan = (foeChamp || planEnemies.length >= 2) ? gamePlan({
     champ, roleName: currentRole,
-    roleData: activeAlt
-      ? { ...activeChampRole, corePath: activeAlt.corePath, corePathAhead: activeAlt.corePathAhead,
-          sideItems: activeAlt.sideItems || activeChampRole.sideItems }
-      : activeChampRole,
+    roleData: withAlt(activeChampRole, activeAlt),
     enemyClass: openClass, mode: buildMode, foe: foeChamp, enemies: planEnemies, page: runeSel,
     curated: !!appliedMatchup,          // a hand-written matchup page already applied
   }) : null;
   const planLane = plan?.lane || null;  // the lane opponent's chips and rune swaps
+  // Champ select imports the FRGE-Optimal build by itself (data/champSelectImport.js). The
+  // pause lets the opponent's rune page settle and a burst of locks count once.
+  const autoImportKey = matchupImportKey({ live: isDesktop && csActive, follow: csSync, busy: applyState === "sending",
+    forged: forgeHasItems, optimal: activeAlt?.tag === "laneTeam", champDd: champ.dd, myDd: detectedChamp?.dd || null,
+    role: currentRole, foeDd: foeChamp?.dd || null, bracket: rankBracket, enemies: planEnemies });
+  const sendNowRef = useRef(null);
+  const autoKeyRef = useRef(null);
+  useEffect(() => { sendNowRef.current = () => sendToLeague(null, planEnemies); });
+  useEffect(() => { if (!csActive) autoKeyRef.current = null; }, [csActive]);
+  useEffect(() => {
+    if (!autoImportKey || autoImportKey === autoKeyRef.current) return;
+    const t = setTimeout(() => { autoKeyRef.current = autoImportKey; sendNowRef.current(); }, 800);
+    return () => clearTimeout(t);
+  }, [autoImportKey]);
   const csStatus = !csState ? "Connecting to client…"
     : csState.active ? "In champ select"
     : csInGame ? "In game"
@@ -1879,13 +1893,6 @@ useEffect(() => {
     setPageTab("build");
     setView("build");
   };
-  const pickVersus = (c, lane, foe) => {
-    if (c.id !== champ.id) pickChamp(c);
-    if (lane && c.roles?.[lane]) setActiveRole(lane);
-    setVsPick(foe.dd);
-    setPageTab("build");
-    setView("build");
-  };
   const barBtn = (on = false) => ({ border:0, background:"transparent", color: on ? T.text : T.muted,
     font:`500 13px ${T.font}`, cursor:"pointer", padding:"6px 2px", whiteSpace:"nowrap" });
 
@@ -1946,7 +1953,7 @@ useEffect(() => {
             style={{ ...barBtn(), display:"flex", alignItems:"center", justifyContent:"space-between", gap:"12px",
               ...(L === "narrow" ? {} : { width: wideL ? "260px" : "180px", height:"34px", padding:"0 10px 0 14px",
                 background:T.surface, border:`1px solid ${T.rule}`, borderRadius:"10px", boxSizing:"border-box" }) }}>
-            {wideL ? "Search champion or matchup" : "Search"}
+            {wideL ? "Search champion" : "Search"}
             {L !== "narrow" && <span style={{ display:"flex", gap:"3px" }}><Kbd>Ctrl</Kbd><Kbd>K</Kbd></span>}
           </button>
           {isDesktop && (
@@ -1998,8 +2005,7 @@ useEffect(() => {
 
       {cmdOpen && (
         <CommandMenu entries={commandEntries(CHAMPS, commandPages)} current={champ.id} champImg={champImg}
-          me={inChampSelect ? null : { champ, lane: currentRole }}
-          onChamp={pickFromMenu} onVersus={pickVersus} onClose={() => setCmdOpen(false)} />
+          onChamp={pickFromMenu} onClose={() => setCmdOpen(false)} />
       )}
 
       {/* ── TIER LIST — full-page overlay ── */}
@@ -2058,10 +2064,11 @@ useEffect(() => {
         const igChamp = imp ? (CHAMPS.find((c) => c.dd === imp.champDd) || champ) : champ;
         const igRole = imp ? imp.role : currentRole;
         const igRoleData = igChamp.roles ? (igChamp.roles[igRole] || Object.values(igChamp.roles)[0]) : igChamp;
-        const igAlt = imp
-          ? (imp.altLabel ? (igChamp.altBuilds?.[igRole] || []).find((a) => a.label === imp.altLabel) || null : null)
-          : activeAlt;
-        const igExp = imp ? imp.exp : buildExport(champ, currentRole, openClass, activeAlt, runeSel, null, foeChamp,
+        // A changed opponent brings that matchup's items and skills; the runes are locked in.
+        const follows = followsOpponentInGame({ imp, champDd: champ.dd, role: currentRole, opponent: csOppChamp?.display || null,
+          buildFoe: foeChamp?.display || null, optimal: activeAlt?.tag === "laneTeam" });
+        const igAlt = imp && !follows ? imp.alt : activeAlt;
+        const igExp = imp && !follows ? imp.exp : buildExport(champ, currentRole, openClass, activeAlt, imp ? imp.runes : runeSel, null, foeChamp,
           { mode: buildMode, enemies: planEnemies });
         const staleFoe = imp && csOppChamp && imp.foe !== csOppChamp.display ? csOppChamp.display : null;
         // Colour option C for the champion in this game (the app's champion
@@ -2083,13 +2090,13 @@ useEffect(() => {
                 enemies={(csEnemyAnalysis?.members || []).map((m) => DD_TO_CHAMP[m.dd]).filter(Boolean)}
                 foeManual={!!oppOverride} onFoe={setOppOverride}
                 exp={igExp} runes={imp ? imp.runes : runeSel}
-                imported={!!imp} staleFoe={staleFoe} importedFoe={imp?.foe || null}
+                imported={!!imp} follows={follows} staleFoe={staleFoe} importedFoe={imp?.foe || null}
                 itemName={(id) => itemNames[id] || ""}
                 runeSrc={(n) => runeImg(n, runeMap)} spellSrc={(n) => spellImg(n, spellMap)}
                 champImg={champImg} colours={igColours}
                 skills={{ max: skillOrderOf(igChamp.dd, igRoleData, igAlt),
                   seq: skillSequenceOf(igChamp.dd, igRoleData, igAlt), noUlt: NO_ULT.has(igChamp.dd) }}
-                spells={igAlt?.spells || spellsFor(igChamp.dd, igRole)}
+                spells={(imp ? imp.alt : activeAlt)?.spells || spellsFor(igChamp.dd, igRole)}
                 width={winW}
                 feedback={
                   <FeedbackBubble S={S} appVersion={appVersion} patch={GAME_PATCH} champ={igChamp.display} role={igRole}
@@ -2845,7 +2852,7 @@ useEffect(() => {
           <>
             {foeFace(vsChamp)}
             <span>{vsChamp ? `vs ${vsChamp.display}` : inChampSelect ? (csEnemiesLocked ? "Pick your opponent" : "Waiting for picks") : "Choose opponent"}</span>
-            {vsClass && <span style={{ color:T.muted }}>{clsLabel(vsClass)}</span>}
+            {vsClass && L !== "docked" && <span style={{ color:T.muted }}>{clsLabel(vsClass)}</span>}
           </>
         );
         // The likely lane opponents first (champions who play this role); a
@@ -2853,7 +2860,7 @@ useEffect(() => {
         const q = vsQuery.trim().toLowerCase();
         const vsCands = (q
           ? CHAMPS.filter((c) => c.display.toLowerCase().includes(q))
-          : CHAMPS.filter((c) => (c.lanes || []).includes(currentRole)))
+          : CHAMPS.filter((c) => (c.lanes || []).includes(currentRole) || !!matchupFor(matchupData, champ.dd, currentRole, c.dd, rankBracket)))
           .filter((c) => c.id !== champ.id)
           .sort((a, b) => a.display.localeCompare(b.display));
         const vsRate = rateVs(laneRates, vsChamp?.dd);
@@ -2896,6 +2903,24 @@ useEffect(() => {
               </>
             )}
           </span>
+        );
+
+        // The opponent slot: who, a way to clear it, and the win rate. Beside the champion's
+        // name when there is room (the owner, 2026-12-07), else on the row below.
+        const vsSlot = (
+          <>
+            {vsPill}
+            {vsChamp && !inChampSelect && (
+              <button type="button" onClick={() => setVsPick(null)} aria-label="Clear opponent" title="Clear opponent"
+                style={{ width:"32px", height:"32px", marginLeft:"-8px", border:0, borderRadius:"50%", cursor:"pointer",
+                  background:T.raised, color:T.muted, font:`500 16px/1 ${T.font}` }}>×</button>
+            )}
+            {vsRate && (
+              <span style={{ whiteSpace:"nowrap", color:T.muted, fontVariantNumeric:"tabular-nums" }}>
+                <b style={{ color:T.text, fontWeight:600 }}>{vsRate.wr.toFixed(1)}%</b> · {vsRate.games.toLocaleString("en-US")} games
+              </span>
+            )}
+          </>
         );
 
         // The matchup's same-row rune swaps, one click to apply (and import in
@@ -2962,6 +2987,7 @@ useEffect(() => {
               </button>
               <h1 style={{ margin:0, fontFamily:T.display, fontSize:"28px", lineHeight:"32px", letterSpacing:"-.02em",
                 fontWeight:800, color:T.text }}>{champ.display}</h1>
+              {wideL && vsSlot}
               {/* Favourite: the champion FRGE opens on. Back beside the name at the
                   owner's request (2026-11-23): tucked into Settings, a stray toggle
                   left him opening on Sett every launch. A text pill, not a star (no
@@ -2977,17 +3003,9 @@ useEffect(() => {
                 onPick={(r) => setActiveRole(r)} colours={colours} />
               <div style={{ display:"flex", alignItems:"center", gap:"14px", flexWrap:"wrap", minWidth:0,
                 ...(wideL ? { marginLeft:"auto" } : { order:1, flexBasis:"100%" }) }}>
-                {vsPill}
-                {vsChamp && !inChampSelect && (
-                  <button type="button" onClick={() => setVsPick(null)} aria-label="Clear opponent" title="Clear opponent"
-                    style={{ width:"32px", height:"32px", marginLeft:"-8px", border:0, borderRadius:"50%", cursor:"pointer",
-                      background:T.raised, color:T.muted, font:`500 16px/1 ${T.font}` }}>×</button>
-                )}
-                {vsRate && (
-                  <span style={{ whiteSpace:"nowrap", color:T.muted, fontVariantNumeric:"tabular-nums" }}>
-                    <b style={{ color:T.text, fontWeight:600 }}>{vsRate.wr.toFixed(1)}%</b> · {vsRate.games.toLocaleString("en-US")} games
-                  </span>
-                )}
+                {!wideL && vsSlot}
+                {/* docked, the build row is full: the verdict sits with the opponent */}
+                {L === "docked" && !showCounters && <VerdictChip verdict={verdict?.verdict} turnMinute={verdict?.turnMinute} />}
                 <div style={L === "docked" ? { marginLeft:"auto" } : undefined}>
                   <Seg label="Game state" value={mode} onPick={setMode} colours={colours} disabled={buildLocked}
                     title={buildLocked ? "Clear the Build Forge set to switch game state" : undefined}
@@ -3022,8 +3040,10 @@ useEffect(() => {
                     onPick={(k) => setAltBuildIdx(Number(k))} />
                   <MoreBuilds key={`${champ.id}|${currentRole}`} groups={buildOpts.groups} value={String(buildIdx)} colours={colours}
                     onPick={(k) => setAltBuildIdx(Number(k))} />
-                  <VerdictChip verdict={verdict?.verdict} turnMinute={verdict?.turnMinute}
-                    line={activeAlt?.tag === "laneTeam" ? activeAlt.planLine : null} />
+                  {L !== "docked" && (
+                    <VerdictChip verdict={verdict?.verdict} turnMinute={verdict?.turnMinute}
+                      line={activeAlt?.tag === "laneTeam" ? activeAlt.planLine : null} />
+                  )}
                 </>)}
               </div>
             )}
@@ -3031,7 +3051,7 @@ useEffect(() => {
             {showCounters ? (
               <CountersTab key={`${champ.id}|${currentRole}`} champ={champ} rows={laneRates} bans={banNames} foe={vsChamp}
                 champByDd={DD_TO_CHAMP} champImg={champImg} layout={L}
-                onPick={inChampSelect ? null : (foe) => pickVersus(champ, currentRole, foe)} />
+                onPick={inChampSelect ? null : (foe) => { setVsPick(foe.dd); setPageTab("build"); }} />
             ) : (<>
             <Finding notes={notes} style={wideL ? undefined : { marginTop:"10px", fontSize:"14px", lineHeight:"20px" }} />
 

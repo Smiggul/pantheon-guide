@@ -37,6 +37,7 @@ import { matchupAdvice, foeTraits, isRanged, ADD, MR_ITEMS, ARMOR_SET, ANTIHEAL_
 import { myProfileOf, teamThreats } from "./enemyTeam.js";
 import { classOf } from "./champClasses.js";
 import { corePathFor } from "./corePath.js";
+import { itemsClash } from "./itemGroups.js";
 import { CHAMPS } from "./champs/index.js";
 
 // ── Stackers and crit carries in the enemy team (2026-11-23) ────────────────
@@ -158,18 +159,27 @@ export function gamePlan({ champ, roleName, roleData, enemyClass = null, mode = 
   const ft = hasFoe ? foeTraits(foe, roleName) : null;
   let boots = baseBoots ? { name: baseBoots, tag: "boots" } : null;
   // `by` says which threat changed the pair: "lane" here, "team" below.
-  if (boots && ft?.damage === "AP" && boots.name === "Plated Steelcaps")
+  // A build from the matchup data (roleData.fromMatchup) already answers this opponent:
+  // its boots, items and runes stand, and only the team's answers are added.
+  const fromMatchup = !!roleData.fromMatchup;
+  if (fromMatchup) { /* the data's boots */ }
+  else if (boots && ft?.damage === "AP" && boots.name === "Plated Steelcaps")
     boots = { name: "Mercury's Treads", tag: "boots", by: "lane", from: boots.name, why: "magic resist: they deal magic damage" };
   else if (boots && ft?.damage === "AD" && boots.name === "Mercury's Treads" && !ft.cc)
     boots = { name: "Plated Steelcaps", tag: "boots", by: "lane", from: boots.name, why: "armor: they deal physical damage" };
   // matchupAdvice sees the chosen boots, so a resist they already give counts.
   const withBoots = boots ? [core[0], boots.name, ...core.slice(1)].filter(Boolean) : core;
-  const lane = hasFoe
+  const advice = hasFoe
     ? matchupAdvice({ champ, roleName, roleData: { ...roleData, corePath: withBoots.join(" › ") },
         enemyClass, page, foe, curated })
     : null;
 
+  const lane = advice && fromMatchup ? { ...advice, items: [], runes: [], page: null } : advice;
+
   const entries = core.map((name) => ({ name, tag: "core" }));
+  // Items 4 and 5 of a matchup build: the team's answers come before them, unless one of
+  // them already is the answer (needed).
+  const flex = (roleData.flexItems || []).filter((n) => !core.includes(n)).map((name) => ({ name, tag: "core", flex: true }));
   const laneAdds = [];
   for (const it of lane?.items || []) {
     if (isBoots(it.to) || isBoots(it.from)) continue;          // the boots are decided above
@@ -182,19 +192,25 @@ export function gamePlan({ champ, roleName, roleData, enemyClass = null, mode = 
   // fight too). Only what the plan does not already cover is added.
   const dds = [...new Set([...(enemies || []), foe?.dd].filter(Boolean))].filter((d) => d !== champ.dd);
   const team = dds.length >= 2 ? teamThreats(dds) : null;
-  const listed = () => [...entries, ...laneAdds].map((e) => e.name);
+  const listed = () => [...entries, ...laneAdds, ...flex].map((e) => e.name);
   const teamAdds = [];
-  const covers = (set) => listed().some((n) => set.has(n)) || teamAdds.some((e) => set.has(e.name));
-  const addTeam = (name, why) => {
-    if (name && !listed().includes(name) && !teamAdds.some((e) => e.name === name)) teamAdds.push({ name, tag: "team", why });
+  const covers = (set) => {
+    if ([...entries, ...laneAdds, ...teamAdds].some((e) => set.has(e.name))) return true;
+    const f = flex.find((e) => set.has(e.name));
+    if (f) f.needed = true;
+    return !!f;
+  };
+  const addTeam = (name, why, resist = false) => {
+    if (fromMatchup && [...entries, ...teamAdds, ...flex.filter((e) => e.needed)].some((e) => itemsClash(e.name, name))) return;
+    if (name && !listed().includes(name) && !teamAdds.some((e) => e.name === name)) teamAdds.push({ name, tag: "team", why, resist });
   };
   let teamResist = null;
   if (team) {
     if (team.heals >= 1 && !covers(ANTIHEAL_ITEMS)) addTeam(ADD.antiheal[prof], "Grievous Wounds cuts their team's healing");
     const apLean = team.ap >= 2 && team.ap >= team.ad;
     const adLean = team.ad >= 2 && team.ad > team.ap;
-    if (apLean) { teamResist = "mr"; if (!covers(MR_ITEMS)) addTeam(ADD.mr[prof], "magic resist against their casters"); }
-    else if (adLean) { teamResist = "armor"; if (!covers(ARMOR_SET)) addTeam(ADD.armor[prof], "armor against their physical damage"); }
+    if (apLean) { teamResist = "mr"; if (!covers(MR_ITEMS)) addTeam(ADD.mr[prof], "magic resist against their casters", true); }
+    else if (adLean) { teamResist = "armor"; if (!covers(ARMOR_SET)) addTeam(ADD.armor[prof], "armor against their physical damage", true); }
     if (team.shields >= 1 && prof.startsWith("AD") && listed().some((n) => LETHALITY.has(n)))
       addTeam("Serpent's Fang", "cuts the shields they lean on");
     if (team.dive >= 1) addTeam(ANTIDIVE[prof], team.dive >= 2 ? "survive their dive" : "survive their assassin");
@@ -286,7 +302,14 @@ export function gamePlan({ champ, roleName, roleData, enemyClass = null, mode = 
   const defTeam = teamAdds.filter((e) => isDef(e.name));
   const offTeam = teamAdds.filter((e) => !isDef(e.name));
   let seq;
-  if (mode === "behind") {
+  if (fromMatchup) {
+    // Items 1 to 3 in the data's buying order. Behind, an armor or magic resist answer comes
+    // before item 3 (never Guardian Angel, a last buy); the rest, and all of them ahead, after it.
+    const early = mode === "behind" ? defTeam.filter((e) => e.resist && e.name !== "Guardian Angel").slice(0, 1) : [];
+    const spare = flex.filter((e) => !teamAdds.some((t) => itemsClash(t.name, e.name)));
+    seq = [...open, ...rest.slice(0, 1), ...early, ...rest.slice(1), ...spare.filter((e) => e.needed),
+      ...offTeam, ...defTeam.filter((e) => !early.includes(e)), ...spare.filter((e) => !e.needed)];
+  } else if (mode === "behind") {
     // Defensive answers first: the lane's, then the core's own, then the team's;
     // one straight after item 1, then every other buy.
     const defCore = rest.filter((e) => e.tag === "core" && isDef(e.name));
@@ -319,13 +342,13 @@ export function gamePlan({ champ, roleName, roleData, enemyClass = null, mode = 
   // answers fill the slots the core leaves, and never push a core item out to
   // Situational. A lane swap stands in its core item's slot, and the boots and
   // both items of a conflict note are kept too.
-  const protectedSlot = (e) => e.tag === "core" || e.tag === "boots"
+  const protectedSlot = (e) => (e.tag === "core" && !e.flex) || e.tag === "boots"
     || (e.from && core.includes(e.from)) || conflictPair.includes(e.name);
   let owed = seq.filter(protectedSlot).length;
   const kept = [], spill = [];
   for (const e of seq) {
     if (protectedSlot(e)) { kept.push(e); owed--; }
-    else if (kept.length + owed < CAP) kept.push(e);
+    else if (kept.length + owed < (e.flex && !e.needed ? CAP - 1 : CAP)) kept.push(e);
     else spill.push(e);
   }
   const extra = spill.map((e) => e.name);

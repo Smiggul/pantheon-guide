@@ -25,6 +25,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { readMatchupFiles } from "./matchup/read-files.mjs";
+import { itemsClash } from "../src/data/itemGroups.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const imp = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
@@ -106,16 +108,28 @@ function checkItems(set, where) {
 
 // Matchup data (gen:matchups): with an opponent and no curated page, the main build
 // imports the matchup page for the player's bracket, so every distinct one is screened.
-const dataFile = path.join(ROOT, "public", "data", "matchup-data.json");
-const MATCHUP_DATA = fs.existsSync(dataFile) ? JSON.parse(fs.readFileSync(dataFile, "utf8")) : null;
+const MATCHUPS = readMatchupFiles(ROOT);
 const pagesFor = (champ, role, foe, alt, over, page) => {
   const out = [page];
-  if (alt || !foe || over || !MATCHUP_DATA) return out;
+  if (alt || !foe || over || !MATCHUPS[champ.dd]) return out;
   for (const bracket of ["low", "mid", "high"]) {
-    const d = dynamicRunesFor({ dd: champ.dd, role, foeDd: foe.dd, bracket, data: MATCHUP_DATA, staticPage: page, override: null, isAlt: false });
+    const d = dynamicRunesFor({ dd: champ.dd, role, foeDd: foe.dd, bracket, data: MATCHUPS[champ.dd], staticPage: page, override: null, isAlt: false });
     if (d.source === "matchup" && !out.some((p) => JSON.stringify(p) === JSON.stringify(d.page))) out.push(d.page);
   }
   return out;
+};
+
+// The FRGE-Optimal build as a whole: nothing the game refuses to sell together, no item
+// twice, a full skill order, and Smite for junglers only. With no team known, and with a
+// team that calls for every kind of answer.
+const TEAMS = [[], ["Soraka", "Zed", "DrMundo", "Lux"]];
+const checkBuild = (exp, lt, role, where) => {
+  const names = exp.notes.plan.phases.flatMap((p) => p.items.map((i) => i.name));
+  if (new Set(names).size !== names.length) note("an item twice in the plan", where);
+  for (const a of names) for (const b of names) if (a < b && itemsClash(a, b)) note(`${a} with ${b}`, where);
+  if (names.length < 5) note(`only ${names.length} items in the plan`, where);
+  if (lt.skillOrder && lt.skillSequence?.length !== 18) note("skill order without 18 levels", where);
+  if (lt.spells && lt.spells.includes("Smite") !== (role === "Jungle")) note(`spells ${lt.spells.join(" + ")} for ${role}`, where);
 };
 
 const quick = process.argv.includes("--quick");
@@ -135,19 +149,22 @@ for (const champ of CHAMPS) {
         const over = !alt && foe ? base?.champOverrides?.[foe.dd] : null;
         const { champOverrides: _drop, ...basePage } = { ...(base || {}), ...(over || {}) };
         // The "FRGE-Optimal" build, in every bracket that has its own data.
-        if (!alt && foe && MATCHUP_DATA?.pairs?.[`${champ.dd}|${role}|${foe.dd}`]) {
+        if (!alt && foe && MATCHUPS[champ.dd]?.pairs?.[`${champ.dd}|${role}|${foe.dd}`]) {
           const seenLT = new Set();
           for (const bracket of ["low", "mid", "high"]) {
             for (const mode of ["behind", "ahead"]) {
-              const lt = laneTeamBuild({ champ, role, foe, enemies: [], mode, bracket, data: MATCHUP_DATA, enemyClass: cls });
-              const k = JSON.stringify([lt.corePath, lt.runes, lt.mode]);
+             for (const enemies of TEAMS) {
+              const lt = laneTeamBuild({ champ, role, foe, enemies, mode, bracket, data: MATCHUPS[champ.dd], enemyClass: cls });
+              const k = JSON.stringify([lt.corePath, lt.flexItems, lt.start, lt.runes, lt.mode, enemies]);
               if (seenLT.has(k)) continue;
               seenLT.add(k);
               const where = `${champ.dd} ${role} vs ${foe.dd} "FRGE-Optimal" ${bracket} ${lt.mode}`;
-              const exp = buildExport(champ, role, cls, lt, lt.runes, null, foe, { mode: lt.mode, enemies: [] });
+              const exp = buildExport(champ, role, cls, lt, lt.runes, null, foe, { mode: lt.mode, enemies });
               exports++;
               checkRunes(exp, where);
               checkItems(exp.itemSet, where);
+              checkBuild(exp, lt, role, where);
+             }
             }
           }
         }

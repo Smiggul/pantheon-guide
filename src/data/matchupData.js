@@ -1,15 +1,16 @@
-// Matchup data (public/data/matchup-data.json, written per patch by
-// helpers/gen-matchup-data.mjs): per lane pair and rank bracket, a rune page, up to 3
-// items per slot and the scaling verdict. Lazy-loaded once; any problem with the file
-// means null, and the app behaves exactly as it does without it.
+// Matchup data (data/matchups/<Data Dragon key>.json, served from <userData>/matchups by
+// electron/main.cjs and never part of the app; written per patch by
+// helpers/gen-matchup-data.mjs): the whole build into each same-lane opponent, per rank
+// bracket. One file per champion, loaded when the champion is selected; any problem with
+// the file means null, and the app behaves exactly as it does without it.
 import { DDRAGON_VERSION } from "./lcuData.js";
 
 const PATCH = DDRAGON_VERSION.split(".").slice(0, 2).join(".");
 const BRACKETS = ["low", "mid", "high"];
 
-export async function loadMatchupData(fetchImpl = globalThis.fetch) {
+export async function loadMatchupData(dd, fetchImpl = globalThis.fetch) {
   try {
-    const res = await fetchImpl("data/matchup-data.json");
+    const res = await fetchImpl(`data/matchups/${dd}.json`);
     if (!res?.ok) return null;
     const data = await res.json();
     if (!data || typeof data.pairs !== "object" || data.pairs === null || data.patch !== PATCH) return null;
@@ -22,17 +23,42 @@ export async function loadMatchupData(fetchImpl = globalThis.fetch) {
 // The generator stores a bracket equal to the next one up as that bracket's name.
 function resolve(byBracket, bracket) {
   let v = byBracket?.[bracket];
-  for (let hops = 0; typeof v === "string" && BRACKETS.includes(v) && hops < 2; hops++) v = byBracket[v];
-  return typeof v === "string" ? null : v ?? null;
+  for (let hops = 0; BRACKETS.includes(v) && hops < 2; hops++) v = byBracket[v];
+  return BRACKETS.includes(v) ? null : v ?? null;
 }
 
-/** {runes, items, scaling} for this pair in the player's bracket, or null without data. */
+// "3865_2003_2003" -> ["World Atlas", ["Health Potion", 2]], the shape of START_SETS.
+function startNames(id, items) {
+  if (!id) return null;
+  const counts = new Map();
+  for (const x of id.split("_")) counts.set(items?.[x], (counts.get(items?.[x]) || 0) + 1);
+  return counts.has(undefined) ? null : [...counts].map(([n, c]) => (c > 1 ? [n, c] : n));
+}
+
+/**
+ * The build for this pair in the player's bracket, or null without data:
+ * {runes, path, boots, start, spells, skillOrder, skillSequence, quest, scaling}. Names, not
+ * ids; a part the data does not cover is null (path: []).
+ */
 export function matchupFor(data, dd, role, foeDd, bracket) {
   if (!data?.pairs || !dd || !role || !foeDd) return null;
   const p = data.pairs[`${dd}|${role}|${foeDd}`];
   if (!p) return null;
   const b = BRACKETS.includes(bracket) ? bracket : "high";
-  return { runes: resolve(p.runes, b), items: resolve(p.items, b) || [], scaling: resolve(p.scaling, b) };
+  const name = (id) => data.items?.[id] || null;
+  const runes = resolve(p.runes, b);
+  const [order, seq] = (resolve(p.skill, b) || "|").split("|");
+  return {
+    runes: typeof runes === "number" ? data.pages?.[runes] ?? null : runes,
+    path: (resolve(p.path, b) || []).map(name).filter(Boolean),
+    boots: name(resolve(p.boots, b)),
+    start: startNames(resolve(p.start, b), data.items),
+    spells: resolve(p.spells, b),
+    skillOrder: order ? [...order] : null,
+    skillSequence: seq ? [...seq] : null,
+    quest: name(resolve(p.quest, b)),
+    scaling: resolve(p.scaling, b),
+  };
 }
 
 /**

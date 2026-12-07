@@ -8,9 +8,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { STYLE_IDS, RUNE_IDS, SHARD_IDS, FIRST_BACK, ITEM_IDS, CHAMP_KEYS, PARTYPE } from "./lcuData.js";
 import { gamePlan, bootsTimingOf } from "./gamePlan.js";
-import { corePathFor } from "./corePath.js";
+import { corePathFor, withAlt } from "./corePath.js";
 import { classOf } from "./champClasses.js";
 import { petFor } from "./junglePets.js";
+import { itemsClash } from "./itemGroups.js";
 import { MATCHUP_STARTS, START_SETS } from "./matchupStarts.js";
 
 // item name -> canonical id (case-insensitive; unknown -> null)
@@ -370,7 +371,9 @@ export function buildItemSet(champDd, roleName, enemyClass, roleData, customItem
   // item and finishes into a support item — never a Doran's/laning start.
   const pet = roleName === "Jungle" ? petFor(champDd, roleData, null) : null;
   const isSupport = roleName === "Support" && !pet;
-  const supFin = isSupport ? supportFinishers(coreNoBoots) : null;
+  const finishers = isSupport ? supportFinishers(coreNoBoots) : null;
+  const supFin = finishers && roleData.supportItem // the matchup data's pick leads
+    ? [roleData.supportItem, ...finishers.filter((n) => n !== roleData.supportItem)] : finishers;
   // A laner's start comes from the start data (dataStartsFor). The data mixes
   // every build players run on the champion-role, so it stands for the primary
   // build and any alternate of the same kind; an alternate of another kind (Shen
@@ -379,7 +382,9 @@ export function buildItemSet(champDd, roleName, enemyClass, roleData, customItem
   const primaryCore = opts.primaryCorePath == null ? null
     : String(opts.primaryCorePath).split("›").map((s) => s.trim()).filter((n) => n && !BOOTS_LOWER.has(n.toLowerCase()));
   const sameKind = !primaryCore || profileOf(champDd, primaryCore) === profileOf(champDd, coreNoBoots);
-  const data = !pet && !isSupport && sameKind ? dataStartsFor(champDd, roleName, foe?.dd) : null;
+  const own = !pet && !isSupport && sameKind ? dataStartsFor(champDd, roleName, foe?.dd) : null;
+  // The FRGE-Optimal build brings its own start, for the player's rank.
+  const data = !pet && !isSupport && foe && roleData.start ? { own: own?.own || [], pair: roleData.start } : own;
   const kit = (set) => [...set, "Stealth Ward"];
   // A note only when the start against this opponent differs from the usual
   // one, naming what it replaces ("Your usual start holds" was cut as noise by
@@ -402,7 +407,7 @@ export function buildItemSet(champDd, roleName, enemyClass, roleData, customItem
         // What goes beside World Atlas comes from the start data: two Health
         // Potions (the full 500g) in 48 of 49 support roles, 94% of support games;
         // Yuumi takes a Control Ward. It used to be one potion, 450g.
-        itemBlock("Start", kit(supportStart(champDd))),
+        itemBlock("Start", kit(roleData.start || supportStart(champDd))),
         itemBlock("Support item", supFin),
       ]
     : data?.pair
@@ -452,6 +457,9 @@ export function buildItemSet(champDd, roleName, enemyClass, roleData, customItem
   const planBoots = (plan?.phases || []).flatMap((p) => p.items).find((e) => e.tag === "boots")?.name || boots;
   const otherBoots = [timing.data?.pair, "Plated Steelcaps", "Mercury's Treads"]
     .filter((n, i, a) => n && n !== planBoots && a.indexOf(n) === i).slice(0, 2);
+  // A matchup build's Situational list leaves out what cannot be owned with its items.
+  const planned = roleData.fromMatchup ? (plan?.phases || []).flatMap((p) => p.items.map((e) => e.name)) : [];
+  const fits = (n) => !planned.some((p) => itemsClash(p, n));
   const SITUATIONAL_MAX = 5;   // its order already puts the plan's spill-over first
   const blocks = onceEach([
     ...startBlocks,
@@ -463,7 +471,7 @@ export function buildItemSet(champDd, roleName, enemyClass, roleData, customItem
       : [firstBack, prof.filler, prof.greedy, t1Boots, "Control Ward"]),
     ...phaseBlocks,
     ...(timing.none && !boots ? [] : [itemBlock("Other boots", otherBoots)]),
-    itemBlock("Situational", [...(plan?.extra || []), ...classList, ...situational]),
+    itemBlock("Situational", [...(plan?.extra || []), ...classList, ...situational].filter(fits)),
     itemBlock("Vision", ["Control Ward", "Stealth Ward", "Farsight Alteration", "Oracle Lens"]),
   ]).map((b) => (b.type === "Situational" ? { ...b, items: b.items.slice(0, SITUATIONAL_MAX) } : b));
 
@@ -508,11 +516,7 @@ export function buildItemSet(champDd, roleName, enemyClass, roleData, customItem
 //  opts (optional): { mode, enemies } for the game plan, see buildItemSet.
 export function buildExport(champ, roleName, enemyClass, altBuild = null, runesOverride = null, customItems = null, foe = null, opts = {}) {
   const base = champ.roles ? champ.roles[roleName] : champ; // single-role champs store data flat
-  const roleData = altBuild
-    // corePathAhead is reset too: the role's Ahead build must never replace an alternate's.
-    ? { ...base, corePath: altBuild.corePath, corePathAhead: altBuild.corePathAhead,
-        sideItems: altBuild.sideItems || base?.sideItems, pet: altBuild.pet || base?.pet }
-    : base;
+  const roleData = withAlt(base, altBuild);
   const data = base?.data || {};
   const runes = runesOverride
     || (altBuild
