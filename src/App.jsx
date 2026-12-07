@@ -523,7 +523,7 @@ export default function App() {
   // recommendation below is computed before that state exists.
   const [matchupFoe,   setMatchupFoe]   = useState(null);
   const foeChamp = matchupFoe ? CHAMPS.find((c) => c.display === matchupFoe) || null : null;
-  // Matchup data (public/data/matchups/, the selected champion's file; null = today's
+  // Matchup data (this PC's matchups folder, the selected champion's file; null = today's
   // static pages) and the player's rank bracket from the League client (high without it).
   const [matchupData, setMatchupData] = useState(null);
   // The enemy team's locked picks (DDragon ids) for the game plan in the export
