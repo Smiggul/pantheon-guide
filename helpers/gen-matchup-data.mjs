@@ -14,7 +14,7 @@
 //  parsed extract beside each, and reused for --max-age days (default 7). A stopped run
 //  picks up where it left off.
 //
-//  Unofficial pages: by hand, never in CI. About 4,200 pages, half an hour.
+//  Unofficial pages: by hand, never in CI. About 5,100 pages, 35 minutes.
 //  Run:  node helpers/gen-matchup-data.mjs [window]    (default 30 = 30 days)
 //        options: --plan (count pages, then stop), --download (download, then stop),
 //        --offline (cache only), --tiers=iron,bronze,... (default all six),
@@ -91,9 +91,11 @@ const ver = fs.readFileSync(path.join(ROOT, "public", "ddragon", "version.txt"),
 
 const roleKey = (r) => `${slug(r.dd)}_${LANE[r.role]}`;
 const vsKey = ({ r, foe }) => `${roleKey(r)}_vs_${slug(foe)}`;
-// Only the owner's champions: his pool, or --champs Pantheon:Top,Volibear:Jungle
+// Only the owner's champions: his pool and the ones he added for builds only, or
+// --champs Pantheon:Top,Volibear:Jungle
+const ALSO = ["Shyvana:Jungle", "Briar:Jungle"];
 const { POOL } = await import(pathToFileURL(path.join(ROOT, "src", "data", "poolMatchups.js")).href);
-const wanted = new Set(opt("--champs", "") ? opt("--champs", "").split(",") : POOL.map((p) => `${p.dd}:${p.role}`));
+const wanted = new Set(opt("--champs", "") ? opt("--champs", "").split(",") : [...POOL.map((p) => `${p.dd}:${p.role}`), ...ALSO]);
 const roles = CHAMPS.flatMap((c) => ROLES.filter((r) => c.roles?.[r] && wanted.has(`${c.dd}:${r}`)).map((role) => ({ champ: c, dd: c.dd, role })));
 if (roles.length !== wanted.size) { console.error(`unknown champion or role in: ${[...wanted].join(", ")}`); process.exit(2); }
 const rolePages = {};
