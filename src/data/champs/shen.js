@@ -29,7 +29,7 @@ const SHEN_JGL_DEFAULT_RUNES = {
   secondary:      "Sorcery",
   secondaryRunes: ["Axiom Arcanist","Transcendence"],
   shards:         ["Ability Haste","Health (scaling)","Health"],
-  reason:         "Guardian is the most common Shen jungle keystone on 26.20, in close to three games in five (the sample is small, under 7k Emerald+ games). It shields Shen and the ally he is protecting together, and Stand United already puts him beside the ally who is about to die, anywhere on the map. Shield Bash adds damage to his next hit after every shield, Conditioning and Overgrowth scale the resist and health stat line his tank items build, and the Sorcery splash strengthens his ultimate (Axiom Arcanist) and adds ability haste (Transcendence) for more taunts and more global saves.",
+  reason:         "Guardian shields Shen and the ally he is protecting together, and Stand United already puts him beside the ally who is about to die, anywhere on the map. Shield Bash adds damage to his next hit after every shield, Conditioning and Overgrowth scale the resist and health stat line his tank items build, and the Sorcery splash strengthens his ultimate (Axiom Arcanist) and adds ability haste (Transcendence) for more taunts and more global saves.",
 };
 
 // ══════════════════════════════════════════════════════════════════════════

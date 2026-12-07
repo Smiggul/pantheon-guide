@@ -23,8 +23,8 @@ import { laneOpponent } from "./data/laneOpponent.js";
 import { shownVersion } from "./data/appVersion.js";
 import { gamePlan } from "./data/gamePlan.js";
 import { corePathFor, withAlt } from "./data/corePath.js";
-import { laneCountersOf } from "./data/laneCounters.js";
-import { poolPick, poolLead } from "./data/poolPick.js";
+import { RIOT_NOTICE } from "./data/riotNotice.js";
+import { loadTiers } from "./data/tiers.js";
 import { bestCountersVsComp, THREAT_LABEL } from "./data/counterPicker.js";
 import { synergiesFor } from "./data/synergies.js";
 import { skinThemeOf } from "./data/skinThemes.js";
@@ -148,9 +148,9 @@ function opponentDd(theirTeam, myPos, myRole) {
     if (m) return KEY_TO_DD[m.championId];
   }
 
-  // 2. Give every locked enemy a role at once, from real role shares
+  // 2. Give every locked enemy a role at once, from Riot's position list
   //    (laneOpponent.js), so a Top-main who is clearly their jungler is not
-  //    taken for the Top laner just because he is listed first.
+  //    taken for the Top laner just because they are listed first.
   const assigned = laneOpponent(enemies.map((p) => KEY_TO_DD[p.championId]), myRole,
     (dd) => lanesOf(CHAMP_KEYS[dd]));
   if (assigned) return assigned;
@@ -540,6 +540,9 @@ export default function App() {
   // the opponent and the bans. null = the hand-picked bans and no Counters tab.
   const [matchupRates, setMatchupRates] = useState(null);
   useEffect(() => { let live = true; loadMatchupRates().then((d) => { if (live) setMatchupRates(d); }); return () => { live = false; }; }, []);
+  // The tier list, read live from GitHub: null (no list published) hides the page.
+  const [tiers, setTiers] = useState(null);
+  useEffect(() => { let live = true; loadTiers().then((d) => { if (live) setTiers(d); }); return () => { live = false; }; }, []);
   const [pageTab, setPageTab] = useState("build");   // "build" | "counters", on the champion page
   const openClass = (foeChamp && classOf(foeChamp.dd)) || classPick;
   // The header's "vs" picker (outside champ select only; in champ select the
@@ -1876,7 +1879,7 @@ useEffect(() => {
     ...(laneRates.length ? [{ id:"counter", label:"Counters", on:view === "build" && pageTab === "counters",
       act:() => { setView("build"); setPageTab("counters"); } }] : []),
     { id:"draft",   label:"Draft coach",    on:view === "draft",   act:() => setView("draft") },
-    { id:"tiers",   label:"Tier list",      on:view === "tiers",   act:() => setView("tiers") },
+    ...(tiers ? [{ id:"tiers", label:"Tier list", on:view === "tiers", act:() => setView("tiers") }] : []),
     { id:"jungle",  label:"Jungle coach",   on:jungleOpen,         act:() => { setView("build"); setJungleOpen(true); } },
   ];
   // Ctrl+K command menu: every champion per lane, plus the pages above and Settings
@@ -2009,10 +2012,10 @@ useEffect(() => {
       )}
 
       {/* ── TIER LIST — full-page overlay ── */}
-      {view === "tiers" && (
+      {view === "tiers" && tiers && (
         <div style={{ position:"fixed", inset:0, zIndex:120, overflowY:"auto",
           background:"radial-gradient(ellipse at 15% 5%,#2A2F38 0%,#1B1B1E 55%,#161618 100%)" }}>
-          <TierList S={S} champImg={champImg} onClose={() => setView("build")}
+          <TierList S={S} data={tiers} champImg={champImg} onClose={() => setView("build")}
             onPick={(name) => {
               const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
               const c = CHAMPS.find(x => x.display === name || x.dd === toDDKey(name) || norm(x.display) === norm(name));
@@ -2256,6 +2259,10 @@ useEffect(() => {
                 )
               )}
 
+              {settingsTab === "general" && (
+                <p style={{ margin:"14px 2px 0", fontSize:"10px", lineHeight:1.5, color:"#8a9096" }}>{RIOT_NOTICE}</p>
+              )}
+
               {/* ── INTEGRATIONS ── */}
               {settingsTab === "integrations" && (
                 <>
@@ -2445,75 +2452,6 @@ useEffect(() => {
                   })}
                 </span>
               ))}
-              {/* Your pool (the owner's personal pick check, 2026-11-23): which of his own
-                  champions to play into this lane opponent, ranked by win rate in his
-                  bracket (poolPick.js, data from helpers/gen-pool-matchups.mjs). Text, not a hover. */}
-              {draftOpen && csOppDd && (() => {
-                const pick = poolPick(csMyRole, csOppDd, csUnavailable);
-                if (!pick) return null;
-                const [best, ...others] = pick.ranked;
-                const pct = (r) => `${r[pick.key]}%`;
-                const nm = (r) => DD_TO_CHAMP[r.dd]?.display || r.dd;
-                // Who to play (poolLead): none when the whole pool loses this lane, and then the
-                // strip points at the Counters row below instead of naming a losing pick.
-                const leadDds = poolLead(pick);
-                const lead = leadDds.map((dd) => nm({ dd })).join(" or ");
-                const hasCounters = laneCountersOf(csOppDd, csMyRole).some((r) => DD_TO_CHAMP[r.dd] && !csUnavailable.has(r.dd));
-                // Champions with too few games in the bracket come last, marked (poolPick.js).
-                const listed = leadDds.length ? others : pick.ranked;
-                const rest = [...listed.map((r) => `${nm(r)} ${pct(r)}`), ...pick.thin.map((r) => !("rate" in r) ? `${nm(r)} ${pct(r)}, few games`
-                  : r.rate == null ? `${nm(r)}, few games`
-                  : `${nm(r)} ${r.rate}%${r.rateKey === pick.key ? "" : r.rateKey === "hwr" ? " Emerald+" : " Iron–Bronze"}, few games`)];
-                return (
-                  <div style={{ flexBasis:"100%", display:"flex", flexWrap:"wrap", alignItems:"center", gap:"6px 10px" }}>
-                    <span>Your pool</span>
-                    {[...pick.ranked, ...pick.thin].map((r) => DD_TO_CHAMP[r.dd] && (
-                      <button key={r.dd} type="button" onClick={() => { const c = DD_TO_CHAMP[r.dd]; pickChamp(c); if (c.roles?.[csMyRole]) setActiveRole(csMyRole); }}
-                        title={`Play ${nm(r)}`} aria-label={`Play ${nm(r)}`}
-                        style={{ border:0, padding:0, background:"none", cursor:"pointer", borderRadius:"6px", display:"block",
-                          opacity: leadDds.includes(r.dd) ? 1 : 0.55 }}>
-                        {portrait(r.dd, 28, `cs-pool-${r.dd}`)}
-                      </button>
-                    ))}
-                    <span style={{ color:T.text }}>
-                      {leadDds.length ? (
-                        <><b style={{ fontWeight:600 }}>Play {lead}</b>{`: ${pct(best)} vs ${csOppDisplay}`}</>
-                      ) : (
-                        <b style={{ fontWeight:600 }}>{`All lose vs ${csOppDisplay}`}</b>
-                      )}
-                      {rest.length ? ` (${rest.join("; ")})` : ""}
-                      {leadDds.length > 1 ? ". Close: play your comfort pick" : ""}
-                      {pick.fewGames ? `. Few games${pick.key === "hwr" ? " at your rank: Emerald+ rates" : ""}` : ""}
-                      {!leadDds.length && hasCounters ? ". Pick a counter" : ""}
-                    </span>
-                  </div>
-                );
-              })()}
-              {/* Counter picks into the lane opponent, from lolalytics' lane matchup
-                  table (laneCounters.js, `npm run gen:counters`): the champions that
-                  beat them most, measured against both champions' normal win rate.
-                  Restored 2026-11-23: the 22 Oct redesign dropped the old "Lane
-                  counter" row, which ranked by kit traits instead of real games. */}
-              {draftOpen && csOppDd && (() => {
-                const recs = laneCountersOf(csOppDd, csMyRole)
-                  .filter((r) => DD_TO_CHAMP[r.dd] && !csUnavailable.has(r.dd)).slice(0, 5);
-                if (!recs.length) return null;
-                return (
-                  <span style={row}>
-                    <span>Counters</span>
-                    {recs.map((r) => {
-                      const rc = DD_TO_CHAMP[r.dd];
-                      return (
-                        <button key={r.dd} type="button" onClick={() => pickChamp(rc)}
-                          title={`${rc.display}: ${r.wr}% vs ${csOppDisplay}`}
-                          style={{ border:0, padding:0, background:"none", cursor:"pointer", borderRadius:"6px", display:"block" }}>
-                          {portrait(r.dd, 28, `cs-ctr-${r.dd}`)}
-                        </button>
-                      );
-                    })}
-                  </span>
-                );
-              })()}
               {/* controls */}
               <span style={{ ...row, marginLeft:"auto", flexWrap:"wrap" }}>
                 {csMsg && <span style={{ color:T.text }}>{csMsg}</span>}
@@ -3070,6 +3008,9 @@ useEffect(() => {
               </div>
             )}
             </>)}
+            {/* Riot's legal notice has to be readily visible to players. */}
+            <footer style={{ margin:"28px 0 0", paddingTop:"12px", borderTop:`1px solid ${T.rule}`,
+              font:`400 12px/1.5 ${T.font}`, color:T.muted }}>{RIOT_NOTICE}</footer>
           </main>
         );
       })()}

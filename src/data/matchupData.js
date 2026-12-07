@@ -1,6 +1,5 @@
 // Matchup data (data/matchups/<Data Dragon key>.json, served from <userData>/matchups by
-// electron/main.cjs and never part of the app; written per patch by
-// helpers/gen-matchup-data.mjs): the whole build into each same-lane opponent, per rank
+// electron/main.cjs and never part of the app): the whole build into each same-lane opponent, per rank
 // bracket. One file per champion, loaded when the champion is selected; any problem with
 // the file means null, and the app behaves exactly as it does without it.
 import { DDRAGON_VERSION } from "./lcuData.js";

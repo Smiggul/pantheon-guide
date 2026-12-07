@@ -7,7 +7,7 @@ const BARD_SUP_DEFAULT_RUNES = {
   secondary:      "Inspiration",
   secondaryRunes: ["Magical Footwear","Jack Of All Trades"],
   shards:         ["Adaptive Force","Adaptive Force","Health (scaling)"],
-  reason:         "Electrocute Bard is the current meta page — Q stun, meep auto, second auto procs it in every trade, turning his roam-and-pick pattern into real kill pressure. Cheap Shot fires true damage on every Q stun and Tempered Fate freeze, Deep Ward makes his chime-wandering double as vision control, Treasure Hunter pays him for the picks he was making anyway, and the Inspiration line (Magical Footwear, Jack Of All Trades) fits a champion whose item build is half utility half chaos.",
+  reason:         "Q stun, meep auto, second auto procs Electrocute in every trade, turning his roam-and-pick pattern into real kill pressure. Cheap Shot fires true damage on every Q stun and Tempered Fate freeze, Deep Ward makes his chime-wandering double as vision control, Treasure Hunter pays him for the picks he was making anyway, and the Inspiration line (Magical Footwear, Jack Of All Trades) fits a champion whose item build is half utility half chaos.",
 };
 
 // ══════════════════════════════════════════════════════════════════════════

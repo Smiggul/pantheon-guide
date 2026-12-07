@@ -17,7 +17,7 @@ const GWEN_MID_DEFAULT_RUNES = {
   secondary:      "Sorcery",
   secondaryRunes: ["Absolute Focus","Gathering Storm"],
   shards:         ["Attack Speed","Adaptive Force","Health (scaling)"],
-  reason:         "First Strike is now the majority keystone for Mid Gwen, on about 57% of games on 26.20, with Stormraider's Surge second at 28% and Conqueror, Top's page, at 13%; the old Glacial Augment page has all but disappeared. Mid Gwen plays for one burst rotation rather than Top's long duel, and First Strike rewards exactly that: open the trade with a snip or an auto and the whole combo hits harder, while its bonus gold speeds up the first item. Cash Back returns gold on her item purchases, Biscuit Delivery hands out health-restoring biscuits until six minutes, covering the health a melee mid bleeds in lane, and Jack Of All Trades adds stats as her items cover more stat types. Absolute Focus adds damage while she is healthy, and Gathering Storm grows her AP through the game.",
+  reason:         "Mid Gwen plays for one burst rotation rather than Top's long duel, and First Strike rewards exactly that: open the trade with a snip or an auto and the whole combo hits harder, while its bonus gold speeds up the first item. Cash Back returns gold on her item purchases, Biscuit Delivery hands out health-restoring biscuits until six minutes, covering the health a melee mid bleeds in lane, and Jack Of All Trades adds stats as her items cover more stat types. Absolute Focus adds damage while she is healthy, and Gathering Storm grows her AP through the game.",
 };
 
 // ══════════════════════════════════════════════════════════════════════════

@@ -17,7 +17,7 @@ const SION_JGL_DEFAULT_RUNES = {
   secondary:      "Inspiration",
   secondaryRunes: ["Cash Back","Approach Velocity"],
   shards:         ["Attack Speed","Adaptive Force","Health (scaling)"],
-  reason:         "Grasp of the Undying is the keystone in close to six Sion Jungle games in ten on 26.20, with Stormraider's Surge at under a third; the Arcane Comet page this used to recommend is almost never taken. Grasp's empowered auto heals him and stacks permanent health, which compounds with Heartsteel and his W passive. Shield Bash turns the Soul Furnace shield into bonus armor, magic resist and auto damage; Conditioning and Overgrowth add resistances and health over time. Approach Velocity speeds him toward targets his Q or R has knocked up, and Cash Back returns gold on each completed item. The sample is small, about 8,500 games.",
+  reason:         "Grasp of the Undying's empowered auto heals him and stacks permanent health, which compounds with Heartsteel and his W passive. Shield Bash turns the Soul Furnace shield into bonus armor, magic resist and auto damage; Conditioning and Overgrowth add resistances and health over time. Approach Velocity speeds him toward targets his Q or R has knocked up, and Cash Back returns gold on each completed item. The sample is small, about 8,500 games.",
 };
 
 const SION_MID_DEFAULT_RUNES = {

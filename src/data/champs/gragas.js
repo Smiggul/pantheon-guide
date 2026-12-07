@@ -17,7 +17,7 @@ const GRAGAS_TOP_DEFAULT_RUNES = {
   secondary:      "Inspiration",
   secondaryRunes: ["Biscuit Delivery","Cosmic Insight"],
   shards:         ["Adaptive Force","Adaptive Force","Health (scaling)"],
-  reason:         "Stormraider's Surge is the keystone in about three Gragas Top games in four on 26.20, well ahead of Arcane Comet and Grasp; the Aftershock tank page is almost never taken now that he builds AP. His Explosive Cask, Body Slam and Lich Bane auto combo deals the quarter of a target's health the keystone needs, so a landed trade also gives him the speed to chase or walk away. Manaflow Band pays for Barrel poke every wave, Transcendence shortens his cooldowns and Scorch adds damage to the first Barrel of each trade. Biscuit Delivery sustains the lane and adds max mana, and Cosmic Insight shortens Flash for Body Slam-Flash engages.",
+  reason:         "Gragas's Explosive Cask, Body Slam and Lich Bane auto combo deals the quarter of a target's health Stormraider's Surge needs, so a landed trade also gives him the speed to chase or walk away. Manaflow Band pays for Barrel poke every wave, Transcendence shortens his cooldowns and Scorch adds damage to the first Barrel of each trade. Biscuit Delivery sustains the lane and adds max mana, and Cosmic Insight shortens Flash for Body Slam-Flash engages.",
 };
 
 const GRAGAS_MID_DEFAULT_RUNES = {
@@ -27,7 +27,7 @@ const GRAGAS_MID_DEFAULT_RUNES = {
   secondary:      "Inspiration",
   secondaryRunes: ["Biscuit Delivery","Cosmic Insight"],
   shards:         ["Adaptive Force","Adaptive Force","Health (scaling)"],
-  reason:         "Stormraider's Surge is the keystone in about six Mid Gragas games in ten on 26.20, with Electrocute most of the rest; the Dark Harvest page his jungle build runs is almost never taken in lane. His Explosive Cask, Body Slam and Lich Bane auto combo deals the quarter of a target's health the keystone needs, so a landed trade also gives him the speed to chase or get out. Manaflow Band pays for Barrel poke, Transcendence shortens his cooldowns and Gathering Storm adds AP as the game goes on. Biscuit Delivery sustains the lane and Cosmic Insight shortens Flash for Body Slam-Flash engages.",
+  reason:         "Gragas's Explosive Cask, Body Slam and Lich Bane auto combo deals the quarter of a target's health Stormraider's Surge needs, so a landed trade also gives him the speed to chase or get out. Manaflow Band pays for Barrel poke, Transcendence shortens his cooldowns and Gathering Storm adds AP as the game goes on. Biscuit Delivery sustains the lane and Cosmic Insight shortens Flash for Body Slam-Flash engages.",
 };
 
 // ══════════════════════════════════════════════════════════════════════════

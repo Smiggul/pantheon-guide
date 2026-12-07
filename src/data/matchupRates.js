@@ -1,7 +1,7 @@
-// Lane matchup win rates (public/data/matchup-rates.json, written per patch by
-// helpers/gen-matchup-rates.mjs): per champion, role and rank bracket, every common lane
-// opponent's [dd, win rate %, games], hardest first. Lazy-loaded once; any problem with
-// the file means null, and the app shows the hand-picked bans instead.
+// Lane matchup win rates (public/data/matchup-rates.json): per champion, role and rank
+// bracket, every common lane opponent's [dd, win rate %, games], hardest first. There is no
+// file until we have our own numbers from Riot's API: no file, or any problem with it, means
+// null, and the app shows the hand-picked bans and no Counters tab.
 import { DDRAGON_VERSION } from "./lcuData.js";
 
 const PATCH = DDRAGON_VERSION.split(".").slice(0, 2).join(".");

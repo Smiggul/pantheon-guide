@@ -12,7 +12,7 @@
 //   even      the player's own Ahead / Even-Behind choice
 // A team with 4+ champions of one damage type gets its resist answer in mid game, not late.
 import { matchupFor, dynamicRunesFor } from "./matchupData.js";
-import { gamePlan, isBoots } from "./gamePlan.js";
+import { gamePlan, isBoots, bootsTimingOf } from "./gamePlan.js";
 import { teamThreats } from "./enemyTeam.js";
 import { itemsClash } from "./itemGroups.js";
 import { skillSequenceOf } from "./skillOrders.js";
@@ -57,7 +57,10 @@ export function laneTeamBuild({ champ, role, foe, enemies = [], mode = "behind",
   }
   let core = items.slice(0, CORE_ITEMS);
   const boots = m.boots || authored.find(isBoots);
-  let corePath = join(boots ? [core[0], boots, ...core.slice(1)] : core);
+  // After item 1, or first where the champion's own build opens with boots (Garen).
+  const bootsAt = bootsTimingOf(champ.dd, role, roleData.corePath).first ? 0 : 1;
+  const withBoots = (list) => join(boots ? [...list.slice(0, bootsAt), boots, ...list.slice(bootsAt)] : list);
+  let corePath = withBoots(core);
 
   // A strong team damage lean: its resist answer moves to item 2 (mid game).
   let leanAnswer = null;
@@ -71,7 +74,7 @@ export function laneTeamBuild({ champ, role, foe, enemies = [], mode = "behind",
     if (answer && !core.some((n) => itemsClash(n, answer.name))) {
       leanAnswer = answer.name;
       core = [core[0], leanAnswer, ...core.slice(1).filter((n) => n !== leanAnswer)];
-      corePath = join(boots ? [core[0], boots, ...core.slice(1)] : core);
+      corePath = withBoots(core);
     }
   }
 

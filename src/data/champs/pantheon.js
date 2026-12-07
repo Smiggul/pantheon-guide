@@ -22,7 +22,7 @@ const PANTH_JGL_DEFAULT_RUNES = {
   secondary:      "Inspiration",
   secondaryRunes: ["Magical Footwear","Cosmic Insight"],
   shards:         ["Adaptive Force","Adaptive Force","Health (scaling)"],
-  reason:         "The live meta page (u.gg / mobalytics 26.15): Conqueror for the sustained bruiser fight, Triumph + Legend: Alacrity + Coup de Grace to fund the clear and execute low targets on a gank. Inspiration secondary — Magical Footwear saves 300g toward the Sundered Sky spike, and Cosmic Insight shaves cooldowns off Smite, summoners and items for more gank/objective uptime.",
+  reason:         "Conqueror for the sustained bruiser fight, Triumph + Legend: Alacrity + Coup de Grace to fund the clear and execute low targets on a gank. Inspiration secondary — Magical Footwear saves 300g toward the Sundered Sky spike, and Cosmic Insight shaves cooldowns off Smite, summoners and items for more gank/objective uptime.",
 };
 
 const PANTH_MID_DEFAULT_RUNES = {

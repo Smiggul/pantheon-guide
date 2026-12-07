@@ -18,7 +18,7 @@ const SWAIN_SUP_DEFAULT_RUNES = {
   secondary:      "Resolve",
   secondaryRunes: ["Conditioning","Overgrowth"],
   shards:         ["Adaptive Force","Adaptive Force","Health (scaling)"],
-  reason:         "Electrocute and Conqueror split Support Swain's games almost evenly on 26.20, about 44% each; the Arcane Comet page this used to recommend is almost never taken. Electrocute is the more common by a hair and suits a lane built on short trades, since his E pull into Q lands the three hits it needs in one rotation. Cheap Shot adds true damage to targets his E has rooted or Rylai's has slowed, Grisly Mementos adds permanent Adaptive Force from takedowns, and Ultimate Hunter shortens Demonic Ascension, his main teamfight tool. Conditioning and Overgrowth add the resistances and health he needs to stand in fights. Conqueror is the equally popular choice for longer brawls.",
+  reason:         "Electrocute suits a lane built on short trades, since his E pull into Q lands the three hits it needs in one rotation. Cheap Shot adds true damage to targets his E has rooted or Rylai's has slowed, Grisly Mementos adds permanent Adaptive Force from takedowns, and Ultimate Hunter shortens Demonic Ascension, his main teamfight tool. Conditioning and Overgrowth add the resistances and health he needs to stand in fights. Conqueror is the equally popular choice for longer brawls.",
 };
 
 // ══════════════════════════════════════════════════════════════════════════

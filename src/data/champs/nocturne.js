@@ -7,7 +7,7 @@ const NOCTURNE_JGL_DEFAULT_RUNES = {
   secondary:      "Precision",
   secondaryRunes: ["Legend: Alacrity","Triumph"],
   shards:         ["Attack Speed","Adaptive Force","Health (scaling)"],
-  reason:         "Hail of Blades is the most common Nocturne keystone on 26.20 (about 44% of games, ahead of Conqueror at about 30% and Lethal Tempo at about 22%), and it is the keystone of the lethality line: most Hail of Blades players open Profane Hydra or Axiom Arc. Paranoia lands him on a target with no time to react, and three fast autos with the Umbra Blades cleave front-load the kill before the fear even resolves. Sudden Impact fires off the Paranoia dash, Grisly Mementos rewards every takedown, and Ultimate Hunter brings Paranoia back sooner — the whole kill pattern runs on how often that ultimate is up. The Precision splash adds attack speed (Legend: Alacrity) and a heal after each pick (Triumph).",
+  reason:         "Hail of Blades is the keystone of the lethality line. Paranoia lands him on a target with no time to react, and three fast autos with the Umbra Blades cleave front-load the kill before the fear even resolves. Sudden Impact fires off the Paranoia dash, Grisly Mementos rewards every takedown, and Ultimate Hunter brings Paranoia back sooner — the whole kill pattern runs on how often that ultimate is up. The Precision splash adds attack speed (Legend: Alacrity) and a heal after each pick (Triumph).",
 };
 
 // The bruiser page, for the Hexplate/Stridebreaker alternate. Conqueror and
@@ -19,7 +19,7 @@ const NOCTURNE_JGL_BRUISER_RUNES = {
   secondary:      "Domination",
   secondaryRunes: ["Grisly Mementos","Ultimate Hunter"],
   shards:         ["Attack Speed","Adaptive Force","Health"],
-  reason:         "Conqueror is the bruiser-line keystone (about 30% of Nocturne games on 26.20), stacking through the auto-heavy fear-tether duel the Hexplate and Stridebreaker items want to take. Legend: Alacrity keeps the attack speed ramping, Last Stand pays off the low-health end of the duel, and Grisly Mementos plus Ultimate Hunter keep the R-from-fog pattern on a short cooldown.",
+  reason:         "Conqueror is the bruiser-line keystone, stacking through the auto-heavy fear-tether duel the Hexplate and Stridebreaker items want to take. Legend: Alacrity keeps the attack speed ramping, Last Stand pays off the low-health end of the duel, and Grisly Mementos plus Ultimate Hunter keep the R-from-fog pattern on a short cooldown.",
 };
 
 // ══════════════════════════════════════════════════════════════════════════

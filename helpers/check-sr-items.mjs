@@ -74,15 +74,7 @@ for (const c of CHAMPS) {
   }
 }
 
-// The data-driven lane starts (matchupStarts.js) are exported as well.
-const { START_SETS, MATCHUP_STARTS } = await import(pathToFileURL(path.join(ROOT, "src", "data", "matchupStarts.js")).href);
-START_SETS.forEach((set, i) => {
-  const at = Object.entries(MATCHUP_STARTS).find(([, r]) =>
-    r.own.some(([s]) => s === i) || Object.values(r.vs).some(([s]) => s === i))?.[0] || "unused";
-  for (const n of set) note(Array.isArray(n) ? n[0] : n, `start set ${i} (${at})`);
-});
-
-// The matchup data's items (gen:matchups) reach the "FRGE-Optimal" build's item set.
+// The matchup data's items reach the "FRGE-Optimal" build's item set.
 for (const [dd, file] of Object.entries(readMatchupFiles(ROOT))) {
   for (const [id, n] of Object.entries(file.items)) note(n, `matchup data item ${id} (${dd})`);
 }

@@ -421,7 +421,7 @@ export default {
         bans:["Fiora","Camille","Renekton"], replacements:["Aurelion Sol","Ziggs","Locke"],
         role:"Artillery / Off-Meta Siege",
         corePath: "Luden's Echo  ›  Shadowflame  ›  Horizon Focus  ›  Rabadon's Deathcap",
-        coreNote: "Top Xerath is an off-meta siege pick — below-average win rate but genuinely playable, especially into low-mobility matchups (Ryze, Heimerdinger, Yone) where he can poke uncontested. Lacks the defensive stats a normal top laner has, so positioning and Wind Wall-style spacing matter far more than usual; a jungler covering his weak early is close to mandatory.",
+        coreNote: "Top Xerath is an off-meta siege pick, but genuinely playable, especially into low-mobility matchups (Ryze, Heimerdinger, Yone) where he can poke uncontested. Lacks the defensive stats a normal top laner has, so positioning and Wind Wall-style spacing matter far more than usual; a jungler covering his weak early is close to mandatory.",
         sideItems:["Sorcerer's Shoes","Mercury's Treads","Zhonya's Hourglass","Banshee's Veil","Void Staff","Cosmic Drive"],
         data: {
           JUGGERNAUT:{ahead:[I("Horizon Focus","Amplify poke while you kite their walk-down."),I("Shadowflame","Burst low-MR Juggernauts from range."),I("Rabadon's Deathcap","Scaling burst finishes the trade.")],behind:[I("Banshee's Veil","Blocks their gap-close CC."),I("Mercury's Treads","Reduce CC duration on their engage."),I("Zhonya's Hourglass","Survive if they do close the distance.")],runes:{...XERATH_MID_DEFAULT_RUNES}},
