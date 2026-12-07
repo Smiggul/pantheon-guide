@@ -16,6 +16,8 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+## [0.23.10.1] — 2026-12-07
+
 ### Changed
 - **Better at finding your lane opponent** in champ select.
 - Starting items, boots and jungle pets follow FRGE's own builds.
