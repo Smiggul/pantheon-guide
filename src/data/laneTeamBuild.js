@@ -44,7 +44,12 @@ export function laneTeamBuild({ champ, role, foe, enemies = [], mode = "behind",
   // Items: the matchup's choice for slots 1-3, then the authored core, same length as the core.
   const authored = split(roleData.corePath);
   const authoredItems = authored.filter((n) => !isBoots(n));
-  const picks = (m?.items || []).slice(0, 3).map((slot) => data?.itemNames?.[slot?.[0]?.[0]]).filter((n) => n && !isBoots(n));
+  // An item can lead two slots (about a quarter of pairs): the later slot then gives its next pick.
+  const picks = [];
+  for (const slot of (m?.items || []).slice(0, 3)) {
+    const name = (slot || []).map(([id]) => data?.itemNames?.[id]).find((n) => n && !isBoots(n) && !picks.includes(n));
+    if (name) picks.push(name);
+  }
   let core = picks.length
     ? [...new Set([...picks, ...authoredItems])].slice(0, Math.max(authoredItems.length, picks.length))
     : authoredItems;

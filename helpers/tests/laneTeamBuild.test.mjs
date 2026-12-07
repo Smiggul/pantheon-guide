@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { laneTeamBuild, PLAN_LINE } from "../../src/data/laneTeamBuild.js";
-import { gamePlan } from "../../src/data/gamePlan.js";
+import { gamePlan, isBoots } from "../../src/data/gamePlan.js";
 import { buildExport } from "../../src/data/lcuExport.js";
 import { CHAMPS } from "../../src/data/champs/index.js";
 import { DDRAGON_VERSION } from "../../src/data/lcuData.js";
@@ -32,6 +32,11 @@ test("fade puts damage first", () => {
   assert.equal(b.mode, "ahead"); // gamePlan's damage-first order, defensive answers last
   assert.equal(b.planLine, PLAN_LINE.fade);
   assert.deepEqual(split(b.corePath).slice(0, 3), ["Dusk and Dawn", "Navori Flickerblade", "Spirit Visage"]);
+});
+test("an item that leads two slots is bought once, and the second slot gives its next pick", () => {
+  const data = { ...DATA, pairs: { "Volibear|Top|Fiora": pair([[3087, 2510], [3087, 6675], [6675, 3065]], "fade", 35) } };
+  const b = laneTeamBuild(args(VOLI, FIORA, { data }));
+  assert.deepEqual(split(b.corePath).filter((n) => !isBoots(n)).slice(0, 3), ["Statikk Shiv", "Navori Flickerblade", "Spirit Visage"]);
 });
 test("outscale puts lane answers first", () => {
   const b = laneTeamBuild(args(KAYLE, IRELIA, { mode: "ahead" }));
