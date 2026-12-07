@@ -2990,7 +2990,7 @@ useEffect(() => {
                 <span style={{ color:T.faint, fontSize:"13px", flex:"none" }}>Build</span>
                 <Seg label="Build" items={buildOpts.tabs} value={buildIdx >= 0 ? "" : String(buildIdx)} colours={colours}
                   onPick={(k) => setAltBuildIdx(Number(k))} />
-                <MoreBuilds groups={buildOpts.groups} value={String(buildIdx)} colours={colours}
+                <MoreBuilds key={`${champ.id}|${currentRole}`} groups={buildOpts.groups} value={String(buildIdx)} colours={colours}
                   onPick={(k) => setAltBuildIdx(Number(k))} />
                 <VerdictChip verdict={verdict?.verdict} turnMinute={verdict?.turnMinute}
                   line={activeAlt?.tag === "laneTeam" ? activeAlt.planLine : null} />

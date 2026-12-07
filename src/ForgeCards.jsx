@@ -62,6 +62,7 @@ export function Seg({ items, value, onPick, label, colours, disabled = false, ti
 // groups: [{label, items:[{key, label, title?}]}] (src/data/buildOptions.js). A selected
 // alternate shows its name in place of "More builds". Keyboard: Enter, Space or the down
 // arrow opens; arrows, Home and End move; Enter or Space picks; Escape or Tab closes.
+// Give it a key per champion and role: champ select can swap the list while it is open.
 export function MoreBuilds({ groups, value, onPick, colours }) {
   const [open, setOpen] = useState(false);
   const [focus, setFocus] = useState(0);
@@ -94,7 +95,7 @@ export function MoreBuilds({ groups, value, onPick, colours }) {
   };
   return (
     <div ref={wrap} style={{ position: "relative", flex: "none" }}>
-      <button ref={btn} type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? close(false) : show())}
+      <button ref={btn} type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={chosen ? `More builds: ${chosen.label}` : "More builds"} onClick={() => (open ? close(false) : show())}
         onKeyDown={onBtnKey} title={chosen?.title}
         style={{ display: "inline-flex", alignItems: "center", gap: "6px", border: 0, borderRadius: "999px",
           background: chosen ? colours.active : T.surface, color: chosen ? T.text : T.muted,
