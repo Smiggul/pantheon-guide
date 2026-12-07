@@ -18,6 +18,9 @@ comp item builder, and import the matchup build in champ select as the Optimal b
 
 ## Data
 
+Changed the same day: the data is private to the owner's PC, his champions only, runes and
+items only (`docs/CLAUDE-history.md`). The plan below was for every champion, in the app.
+
 - Same lane only, all five roles. Every opponent met 1,500+ times over all tiers, plus the
   pairs the Emerald+ rule already covered: about 13,400.
 - One file per champion, `public/data/matchups/<Data Dragon key>.json`, loaded when the

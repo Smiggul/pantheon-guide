@@ -41,6 +41,12 @@ test("an item players never combine with the path so far is left out", () => {
   const p = only({ item1: rows(1, 6), item2: rows(6, 2), item3: rows(6, 5), item4: [], item5: [], sets });
   assert.deepEqual(itemPath(p, p, "high", { names: NAMES, skip: () => false }).path, [1, 2, 5]);
 });
+test("an item can be kept for the late slots only", () => {
+  const rows = (...ids) => ids.map((id, i) => [id, 50, 30, 1000 - i * 100, 12]);
+  const p = only({ item1: rows(1), item2: rows(2), item3: rows(5, 7), item4: rows(5), item5: [] });
+  const late = NAMES[5];
+  assert.deepEqual(itemPath(p, p, "high", { names: NAMES, skip: (n, bought) => n === late && bought < 3 }).path, [1, 2, 7, 5]);
+});
 test("items the matchup decided are told apart from the champion's own", () => {
   const rows = (id, n) => [[id, 50, 90, n, 12]];
   const r = itemPath(only({ item1: rows(1, 900), item2: rows(2, 20) }), only({ item1: rows(1, 9000), item2: rows(3, 9000) }), "high", { names: NAMES, skip: () => false });

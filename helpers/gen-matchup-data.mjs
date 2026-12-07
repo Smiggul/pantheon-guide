@@ -5,27 +5,27 @@
 //
 //  Brackets are sums of lolalytics' per-tier pages (it has no combined filter):
 //  low = iron + bronze + silver, mid = gold + platinum, high = emerald_plus.
-//  Pairs: all five roles, same lane only, met 1,500+ times over all tiers
+//  Pairs: same lane only, met 1,500+ times over all tiers
 //  (sameLanePairs in helpers/matchup-pairs.mjs). Decisions: helpers/matchup/.
 //
-//  Writes public/data/matchups/<Data Dragon key>.json, one file per champion, loaded by
-//  the app when the champion is selected (never fetched from lolalytics at runtime).
+//  PRIVATE: only the owner's champions, runes and items only, for his own PC. Writes
+//  <FRGE_MATCHUPS>/<Data Dragon key>.json, never inside the app (matchup/read-files.mjs).
 //  Pages are cached gzipped under .scratch/starts/cache/<window>/[<tier>/] with a small
 //  parsed extract beside each, and reused for --max-age days (default 7). A stopped run
 //  picks up where it left off.
 //
-//  Unofficial pages: report-only, never in CI. A full run is ~80k pages, about 12 hours
-//  at the built-in throttle.
+//  Unofficial pages: by hand, never in CI. About 4,200 pages, half an hour.
 //  Run:  node helpers/gen-matchup-data.mjs [window]    (default 30 = 30 days)
 //        options: --plan (count pages, then stop), --download (download, then stop),
 //        --offline (cache only), --tiers=iron,bronze,... (default all six),
-//        --max-age <days>, --cache <folder>, --out <folder>
+//        --max-age <days>, --cache <folder>, --out <folder>, --champs Pantheon:Top,...
 // ─────────────────────────────────────────────────────────────────────────────
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mainObject } from "./lolalytics-page.mjs";
+import { matchupDir, assertPrivate, runesAndItems } from "./matchup/read-files.mjs";
 import { LANE, slug, fetchPage, fetchStats, isFresh, extractUsable, throttled, rolePageUrl, vsPageUrl, cacheFile } from "./lolalytics-fetch.mjs";
 import { sameLanePairs } from "./matchup-pairs.mjs";
 import { extractPage, EXTRACT_EXT } from "./matchup/page-extract.mjs";
@@ -41,13 +41,14 @@ const opt = (name, dflt) => {
   const i = argv.indexOf(name);
   return i >= 0 ? argv[i + 1] : dflt;
 };
-const VALUED = new Set(["--max-age", "--out", "--tiers", "--cache"]);
+const VALUED = new Set(["--max-age", "--out", "--tiers", "--cache", "--champs"]);
 const positional = argv.filter((a, i) => !a.startsWith("--") && !VALUED.has(argv[i - 1]));
 const WINDOW = positional[0] || "30";
 const MAX_AGE_DAYS = Number(opt("--max-age", 7));
 const OFFLINE = flag("--offline");
 const TIERS = String(opt("--tiers", Object.keys(BRACKET_OF).join(","))).split(",").filter((t) => BRACKET_OF[t]);
-const OUT = path.resolve(ROOT, opt("--out", path.join("public", "data", "matchups")));
+const OUT = path.resolve(ROOT, opt("--out", matchupDir(ROOT)));
+assertPrivate(ROOT, OUT);
 const CACHE_ROOT = path.resolve(ROOT, opt("--cache", path.join(".scratch", "starts", "cache")));
 const ROLES = ["Top", "Jungle", "Mid", "Bot", "Support"];
 const MIN_ROLE = 1000; // games on the champion-role (all tiers) before its pairs are trusted
@@ -90,7 +91,11 @@ const ver = fs.readFileSync(path.join(ROOT, "public", "ddragon", "version.txt"),
 
 const roleKey = (r) => `${slug(r.dd)}_${LANE[r.role]}`;
 const vsKey = ({ r, foe }) => `${roleKey(r)}_vs_${slug(foe)}`;
-const roles = CHAMPS.flatMap((c) => ROLES.filter((r) => c.roles?.[r]).map((role) => ({ champ: c, dd: c.dd, role })));
+// Only the owner's champions: his pool, or --champs Pantheon:Top,Volibear:Jungle
+const { POOL } = await import(pathToFileURL(path.join(ROOT, "src", "data", "poolMatchups.js")).href);
+const wanted = new Set(opt("--champs", "") ? opt("--champs", "").split(",") : POOL.map((p) => `${p.dd}:${p.role}`));
+const roles = CHAMPS.flatMap((c) => ROLES.filter((r) => c.roles?.[r] && wanted.has(`${c.dd}:${r}`)).map((role) => ({ champ: c, dd: c.dd, role })));
+if (roles.length !== wanted.size) { console.error(`unknown champion or role in: ${[...wanted].join(", ")}`); process.exit(2); }
 const rolePages = {};
 for (const tier of TIERS) {
   const rp = await throttled(roles, (r) =>
@@ -165,7 +170,7 @@ fs.mkdirSync(OUT, { recursive: true });
 for (const f of fs.readdirSync(OUT)) if (f.endsWith(".json") && !byChamp[f.slice(0, -5)]) fs.unlinkSync(path.join(OUT, f));
 let bytes = 0;
 for (const [dd, list] of Object.entries(byChamp)) {
-  const body = JSON.stringify(packChampion(list, ITEMS, meta));
+  const body = JSON.stringify(runesAndItems(packChampion(list, ITEMS, meta)));
   fs.writeFileSync(path.join(OUT, `${dd}.json`), body);
   bytes += body.length;
 }

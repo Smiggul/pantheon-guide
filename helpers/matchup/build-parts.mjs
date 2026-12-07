@@ -70,14 +70,14 @@ function combos(roleByTier) {
 /**
  * Up to five items in buying order, chosen slot by slot from what can still join the path.
  * decided: how many the matchup itself decided (the rest are the champion's own).
- * names: item id -> name; skip(name): boots, support quest items.
+ * names: item id -> name; skip(name, bought): boots, support quest items, late buys too early.
  */
 export function itemPath(vsByTier, roleByTier, start, { names, skip, offset } = {}) {
   const together = combos(roleByTier);
   const path = [];
   let decided = 0;
   for (const slot of ["item1", "item2", "item3", "item4", "item5"]) {
-    const keep = (id) => names[id] && !skip(names[id]) && !path.includes(id)
+    const keep = (id) => names[id] && !skip(names[id], path.length) && !path.includes(id)
       && path.every((p) => !itemsClash(names[p], names[id]) && together(p, id));
     const r = chooseRow(vsByTier, roleByTier, slot, start, { keep, offset });
     if (!r) continue;

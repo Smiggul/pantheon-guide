@@ -11,6 +11,8 @@ const path = require("path");
 const https = require("https");
 const { execFile } = require("child_process");
 const { pathToFileURL } = require("url");
+const fs = require("fs");
+const { localMatchupFile } = require("./local-matchups.cjs");
 
 const DIST = path.join(__dirname, "..", "dist");
 const DEV = process.argv.includes("--dev");
@@ -516,6 +518,11 @@ app.whenReady().then(() => {
     const { pathname } = new URL(req.url);
     let rel = decodeURIComponent(pathname);
     if (rel === "/" || rel === "") rel = "/index.html";
+    const local = localMatchupFile(app.getPath("userData"), rel);
+    if (local) {
+      try { return new Response(await fs.promises.readFile(local), { headers: { "Content-Type": "application/json" } }); }
+      catch { return new Response("Not found", { status: 404 }); }
+    }
     const file = path.normalize(path.join(DIST, rel));
     // Require the resolved path to be DIST itself or strictly inside it (with a
     // separator boundary) — a bare startsWith would let "dist-evil" slip past.
