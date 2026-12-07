@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>FRGE.GG: League of Legends builds for your matchup</title>
+  <meta name="description" content="A free Windows app for League of Legends. It follows your champ select, answers your lane opponent, and puts the runes and items in your client.">
+  <meta name="theme-color" content="#1b1b1e">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="FRGE.GG: builds forged for your matchup">
+  <meta property="og:description" content="A free Windows app for League of Legends. Runes and items for your matchup, in your client with one click.">
+  <meta property="og:url" content="{{SITE_URL}}">
+  <meta property="og:image" content="{{SITE_URL}}img/share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="img/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <link rel="preload" href="fonts/SpartanMB-ExtraBold.otf" as="font" type="font/otf" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <div class="hero">
+    <header class="bar">
+      <a class="mark" href="./">FRGE<span>.GG</span></a>
+      <nav aria-label="Main">
+        <a href="#champ-select">Champ select</a>
+        <a href="#in-the-app">In the app</a>
+        <a href="#your-client">Your client</a>
+        <a href="#questions">Questions</a>
+      </nav>
+    </header>
+
+    <main id="main" class="hero-grid">
+      <div class="pitch">
+        <h1><span class="line">Builds forged</span> <span class="line">for your matchup</span></h1>
+        <p class="lead">FRGE.GG is a free Windows app for League of Legends. It follows your champ select and puts your runes and items in the client with one click.</p>
+        <a class="button" href="{{DOWNLOAD_URL}}">Download for Windows</a>
+        <p class="note">{{DOWNLOAD_NOTE}}</p>
+      </div>
+
+      <div class="forge">
+        <div class="smith" aria-hidden="true">
+          <img class="frog" src="img/frog.webp" alt="" width="826" height="795">
+          <img class="sparks" src="img/sparks.webp" alt="" width="826" height="795">
+        </div>
+        <div class="demo" data-ui>
+          {{DEMO}}
+          <p class="key"><span class="dot"></span>Changed for this opponent</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <section class="steps wrap" id="champ-select" aria-labelledby="steps-title">
+    <h2 id="steps-title" data-reveal>It follows your champ select</h2>
+    <ol class="tiles">
+      <li class="tile tile-a" data-reveal>
+        <img class="ring" src="img/champion/Pantheon.webp" alt="Pantheon" width="120" height="120">
+        <h3>Hover your champion</h3>
+        <p>The build for your role opens.</p>
+      </li>
+      <li class="tile tile-b" data-reveal>
+        <div class="team">
+          <img class="ring hot" src="img/champion/Darius.webp" alt="Darius, your lane opponent" width="120" height="120">
+          <img class="ring" src="img/champion/Vi.webp" alt="Vi" width="120" height="120">
+          <img class="ring" src="img/champion/Orianna.webp" alt="Orianna" width="120" height="120">
+          <img class="ring" src="img/champion/Caitlyn.webp" alt="Caitlyn" width="120" height="120">
+          <img class="ring" src="img/champion/Leona.webp" alt="Leona" width="120" height="120">
+        </div>
+        <h3>See who you face</h3>
+        <p>FRGE finds your lane opponent as they lock in. Wrong guess? Pick the right one.</p>
+      </li>
+      <li class="tile tile-c" data-reveal>
+        <div class="crop"><img src="img/import-items.webp" alt="Item order with Executioner's Calling and Chempunk Chainsword marked for Darius, and Guardian Angel and Randuin's Omen for the enemy team" width="1175" height="584" loading="lazy"></div>
+        <h3>Import it in one click</h3>
+        <p>Your rune page and item set are in the client before the game loads, with answers to their whole team.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="band" aria-labelledby="band-title">
+    <div class="wrap band-top">
+      <h2 id="band-title" data-reveal>The whole plan on one screen</h2>
+      <p data-reveal>Items in buying order, runes, skill order and situational buys for all {{CHAMPIONS}} champions.</p>
+    </div>
+    <div class="wrap">
+      <div class="shutter" data-reveal><img src="img/app-champ-select.webp" srcset="img/app-champ-select-1200.webp 1200w, img/app-champ-select.webp 2400w" sizes="(min-width: 1500px) 1400px, 94vw" alt="FRGE.GG in champ select: Pantheon Top against Darius, with the item set, rune page, skill order and situational items" width="2400" height="1500" loading="lazy"></div>
+    </div>
+  </section>
+
+  <section class="more wrap" id="in-the-app" aria-labelledby="more-title">
+    <div class="index">
+      <fieldset class="names">
+        <legend><h2 id="more-title">Also in the app</h2></legend>
+        <label><input type="radio" name="part" value="forge" checked><span>Build Forge</span></label>
+        <label><input type="radio" name="part" value="draft"><span>Draft coach</span></label>
+        <label><input type="radio" name="part" value="jungle"><span>Jungle coach</span></label>
+        <label><input type="radio" name="part" value="builds"><span>More builds</span></label>
+      </fieldset>
+      <p class="lead" data-part="forge">Make your own item set, save it, and share it with a code.</p>
+      <p class="lead" data-part="draft">Who to ban, who to play if you're banned, and who fits beside you.</p>
+      <p class="lead" data-part="jungle">A first clear for your champion, and when to leave it for a gank.</p>
+      <p class="lead" data-part="builds">Other ways to play your champion, from bruiser to meme.</p>
+    </div>
+    <div class="stage">
+      <img data-part="forge" src="img/build-forge.webp" alt="Build Forge with a Pantheon item set" width="1200" height="1183">
+      <img data-part="draft" src="img/draft-coach.webp" alt="Draft coach: bans, backup picks and synergies for Pantheon" width="775" height="552">
+      <img data-part="jungle" src="img/jungle-coach.webp" alt="Jungle coach: a first clear for Pantheon" width="759" height="740">
+      <img data-part="builds" src="img/more-builds.webp" alt="The More builds menu with other Pantheon builds" width="964" height="720">
+    </div>
+  </section>
+
+  <section class="client" id="your-client" aria-labelledby="client-title">
+    <div class="wrap client-grid">
+      <img class="ring-art" src="img/frog-ring.webp" alt="" width="665" height="667" loading="lazy" data-reveal>
+      <div>
+        <h2 id="client-title" data-reveal>You make the picks</h2>
+        <div class="lists">
+          <div data-reveal>
+            <h3>What FRGE does</h3>
+            <ul>
+              <li>Reads champ select</li>
+              <li>Hovers your champion</li>
+              <li>Replaces your selected rune page</li>
+              <li>Adds an item set</li>
+            </ul>
+          </div>
+          <div data-reveal>
+            <h3>What it never does</h3>
+            <ul>
+              <li>Lock in a pick or a ban</li>
+              <li>Accept a match</li>
+              <li>Read or control a live game</li>
+              <li>Ask for your Riot login</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="questions wrap" id="questions" aria-labelledby="questions-title">
+    <div>
+      <h2 id="questions-title" data-reveal>Questions</h2>
+      <p class="lead" data-reveal>Something else? <a href="{{REPO_URL}}/issues">Ask on GitHub</a>.</p>
+    </div>
+    <div class="answers">
+      <details open data-reveal><summary>Is it free?</summary><p>Yes. No ads, no account and nothing to pay.</p></details>
+      <details data-reveal><summary>Why does Windows warn me?</summary><p>The installer isn't signed yet, so SmartScreen warns you the first time. Choose More info, then Run anyway. Only download FRGE from this page or its <a href="{{REPO_URL}}/releases">GitHub releases</a>.</p></details>
+      <details data-reveal><summary>Will I lose a rune page?</summary><p>FRGE replaces the page that's selected in your client, so select one you can spare. By default it hovers your champion and imports the build when your pick opens. Turn off Pre-hover and Auto-sync to import only when you click.</p></details>
+      <details data-reveal><summary>Where do the builds come from?</summary><p>They're FRGE's own, for each champion and role. FRGE then changes items for your lane opponent and their team.</p></details>
+      <details data-reveal><summary>What do I need?</summary><p>Windows 10 or 11, 64-bit, and League of Legends. There's no Mac version.</p></details>
+      <details data-reveal><summary>How do I update or remove it?</summary><p>FRGE tells you when there's a new version, and you choose when to install it. Remove it in Windows Settings, under Apps. Its saved data goes too.</p></details>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-top">
+        <nav aria-label="Footer">
+          <a href="{{REPO_URL}}/releases">All versions</a>
+          <a href="{{REPO_URL}}/blob/frge-gg/CHANGELOG.md">What's new</a>
+          <a href="{{REPO_URL}}/issues">Contact and feedback</a>
+          <a href="privacy.html">Privacy</a>
+        </nav>
+        <a class="button dark" href="{{DOWNLOAD_URL}}">Download for Windows</a>
+      </div>
+      <p class="giant" aria-hidden="true">FRGE.GG</p>
+      <p class="legal">{{RIOT_NOTICE}}</p>
+      <p class="legal">© {{YEAR}} Smiggul</p>
+    </div>
+  </footer>
+</body>
+</html>

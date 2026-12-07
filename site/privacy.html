@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Privacy: FRGE.GG</title>
+  <meta name="description" content="What FRGE.GG keeps on your PC, what it reads from the League client, and which servers it contacts.">
+  <meta name="theme-color" content="#1b1b1e">
+  <link rel="icon" href="img/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the page</a>
+  <header class="bar">
+    <a class="mark" href="./">FRGE<span>.GG</span></a>
+    <nav aria-label="Main">
+      <a href="./#champ-select">Champ select</a>
+      <a href="./#in-the-app">In the app</a>
+      <a href="./#your-client">Your client</a>
+      <a href="./#questions">Questions</a>
+    </nav>
+  </header>
+
+  <main id="main" class="wrap privacy">
+    <div class="privacy-top">
+      <h1>Privacy</h1>
+      <p class="lead">FRGE.GG has no accounts, no ads and no tracking. The developer doesn't receive any data about you or your games from the app.</p>
+      <p class="note">Last updated 8 December 2026</p>
+    </div>
+
+    <div class="rules">
+      <section>
+        <h2>On your PC</h2>
+        <p>FRGE saves your favourite champion, the last champion you locked in for each role, the builds you make, your settings, an unfinished feedback message and a log of update checks. They stay on your PC, and uninstalling FRGE removes them.</p>
+      </section>
+      <section>
+        <h2>From the League client</h2>
+        <p>FRGE talks to the League client on your own PC. It reads champ select, the game phase, your ranked tier, your current rune page, your item sets and your summoner ID, which the client needs to save an item set. FRGE doesn't send any of it anywhere else, and never asks for your Riot login.</p>
+      </section>
+      <section>
+        <h2>On the internet</h2>
+        <p>The app contacts these servers. Like any website, they can see your IP address.</p>
+        <ul>
+          <li><strong>GitHub</strong>, to check for new versions, download them, and look for a tier list. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</li>
+          <li><strong>Riot Games</strong>, to load champion artwork. Riot can see which picture was loaded. See <a href="https://www.riotgames.com/en/privacy-notice">Riot's privacy notice</a>.</li>
+          <li><strong>Google</strong>, on some PCs, to download a word list for the spelling checker. What you type isn't sent.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Feedback</h2>
+        <p>The Feedback button opens a GitHub issue in your browser with your message filled in. GitHub receives it when that page opens, and it's public once you post it, so leave out anything private. Unless you turn it off, the message also has the app version, the patch, the champion and role you had open, and your platform.</p>
+      </section>
+      <section>
+        <h2>This website</h2>
+        <p>The site sets no cookies and has no analytics. GitHub hosts it and logs visitors' IP addresses for security.</p>
+      </section>
+      <section>
+        <h2>Contact</h2>
+        <p>Ask a question or report a problem on <a href="{{REPO_URL}}/issues">GitHub</a>. If any of this changes, this page and its date change first.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-top">
+        <nav aria-label="Footer">
+          <a href="{{REPO_URL}}/releases">All versions</a>
+          <a href="{{REPO_URL}}/blob/frge-gg/CHANGELOG.md">What's new</a>
+          <a href="{{REPO_URL}}/issues">Contact and feedback</a>
+          <a href="privacy.html" aria-current="page">Privacy</a>
+        </nav>
+        <a class="button dark" href="{{DOWNLOAD_URL}}">Download for Windows</a>
+      </div>
+      <p class="giant" aria-hidden="true">FRGE.GG</p>
+      <p class="legal">{{RIOT_NOTICE}}</p>
+      <p class="legal">© {{YEAR}} Smiggul</p>
+    </div>
+  </footer>
+</body>
+</html>
