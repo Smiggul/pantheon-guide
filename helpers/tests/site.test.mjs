@@ -83,5 +83,5 @@ test("the matchup demo is the app's own export, and it changes with the opponent
 });
 
 test("no stats site is named and no private path leaks", () => {
-  for (const f of PAGES) assert.doesNotMatch(read(f), /lolalytics|op\.gg|u\.gg|matchup data|b[A-Z]:[\/]/i, f);
+  for (const f of PAGES) assert.doesNotMatch(read(f), /lolalytics|op\.gg|u\.gg|matchup data|\b[A-Z]:[\/]/i, f);
 });
