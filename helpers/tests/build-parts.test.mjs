@@ -49,6 +49,7 @@ test("items the matchup decided are told apart from the champion's own", () => {
 });
 
 test("clashing items", () => {
+  assert.equal(itemsClash("Manamune", "Archangel's Staff"), true, "one Tear item");
   assert.equal(itemsClash("Black Cleaver", "Lord Dominik's Regards"), true);
   assert.equal(itemsClash("Black Cleaver", "Black Cleaver"), false);
   assert.equal(itemsClash("Black Cleaver", "Death's Dance"), false);

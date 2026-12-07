@@ -8,7 +8,7 @@
 //
 // The team's answers by the scaling verdict (relative to the champion's own curve):
 //   fade      you win early ("ahead"): the answers come after item 3
-//   outscale  you win late ("behind"): the first defensive answer comes before item 3
+//   outscale  you win late ("behind"): an armor or magic resist answer comes before item 3
 //   even      the player's own Ahead / Even-Behind choice
 // A team with 4+ champions of one damage type gets its resist answer in mid game, not late.
 import { matchupFor, dynamicRunesFor } from "./matchupData.js";

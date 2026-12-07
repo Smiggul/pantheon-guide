@@ -9,6 +9,8 @@ const GROUPS = [
   ["Banshee's Veil", "Edge of Night"],                                                              // Annul
   ["Void Staff", "Cryptbloom", "Bloodletter's Curse", "Terminus"],                                  // Blight
   ["Sunfire Aegis", "Hollow Radiance"],                                                             // Immolate
+  // Tear items: the game allows a second once the first is stacked, but hardly anyone buys two.
+  ["Manamune", "Archangel's Staff", "Winter's Approach", "Whispering Circlet", "Seraph's Embrace", "Muramana", "Fimbulwinter"],
 ].map((g) => new Set(g));
 
 /** Can one player not own both? (An item does not clash with itself.) */

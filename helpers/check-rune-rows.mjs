@@ -24,6 +24,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // RUNE_TREES comes straight out of App.jsx and the row rules live in
 // helpers/matchup/rune-legality.mjs, shared with the matchup data generator.
 import { loadRuneTrees, pageProblems } from "./matchup/rune-legality.mjs";
+import { readMatchupFiles } from "./matchup/read-files.mjs";
 
 const TREES = loadRuneTrees(ROOT);
 const { CHAMPS } = await import(pathToFileURL(path.join(ROOT, "src", "data", "champs", "index.js")).href);
@@ -57,18 +58,9 @@ for (const c of CHAMPS) {
   }
 }
 
-// Matchup data pages (public/data/matchup-data.json, gen:matchups): every pair's page in
-// every bracket must be complete and legal. A bracket stored as a name is a reference.
-const dataFile = path.join(ROOT, "public", "data", "matchup-data.json");
-if (fs.existsSync(dataFile)) {
-  const { pairs } = JSON.parse(fs.readFileSync(dataFile, "utf8"));
-  for (const [key, d] of Object.entries(pairs || {})) {
-    for (const [b, page] of Object.entries(d.runes || {})) {
-      if (!page || typeof page === "string") continue;
-      pages++;
-      check(`matchup ${key} ${b}`, page, { strict: true });
-    }
-  }
+// Matchup data pages (public/data/matchups/, gen:matchups): every page must be complete and legal.
+for (const [dd, file] of Object.entries(readMatchupFiles(ROOT))) {
+  file.pages.forEach((page, i) => { pages++; check(`matchup ${dd} page ${i}`, page, { strict: true }); });
 }
 
 if (problems.length) {

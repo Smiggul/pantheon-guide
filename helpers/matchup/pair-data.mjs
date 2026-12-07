@@ -10,6 +10,9 @@ export { BRACKET_OF };
 const BRACKETS = ["low", "mid", "high"];
 const MIN_GAMES = 150;
 const QUEST_ITEMS = new Set(["Bloodsong", "Solstice Sleigh", "Celestial Opposition", "Dream Maker", "Zaz'Zak's Realmspike"]);
+// Bought when already ahead (78% as a second item on Kassadin, at 15 minutes), so its win
+// rate says nothing about buying it.
+const SNOWBALL = new Set(["Mejai's Soulstealer"]);
 const MIN_ITEM_GOLD = 1500; // a finished item, not a part or a potion
 
 /**
@@ -78,7 +81,7 @@ export function pairData({ vsByTier, roleByTier, staticPage, trees, runeNames, i
     const choose = (key, keep) => chooseRow(vsByTier, roleByTier, key, b, { keep, offset })?.id ?? null;
     const page = runePage(vs.runes, trees, b, { ...staticPage, shards: shardSet(vsByTier, b) || staticPage?.shards }, runeOpts);
     out.runes[b] = page && pageProblems(page, trees, { strict: true }).length === 0 ? page : null;
-    const { path, decided } = itemPath(vsByTier, roleByTier, b, { names, offset, skip: (n) => isBoots(n) || QUEST_ITEMS.has(n) });
+    const { path, decided } = itemPath(vsByTier, roleByTier, b, { names, offset, skip: (n) => isBoots(n) || QUEST_ITEMS.has(n) || SNOWBALL.has(n) });
     out.path[b] = path;
     out.boots[b] = choose("boots", (id) => sold(id) && isBoots(items[id].name));
     out.start[b] = choose("startSet", (id) => startOk(id, roleName, cost));

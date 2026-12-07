@@ -200,17 +200,17 @@ export function gamePlan({ champ, roleName, roleData, enemyClass = null, mode = 
     if (f) f.needed = true;
     return !!f;
   };
-  const addTeam = (name, why) => {
+  const addTeam = (name, why, resist = false) => {
     if (fromMatchup && [...entries, ...teamAdds, ...flex.filter((e) => e.needed)].some((e) => itemsClash(e.name, name))) return;
-    if (name && !listed().includes(name) && !teamAdds.some((e) => e.name === name)) teamAdds.push({ name, tag: "team", why });
+    if (name && !listed().includes(name) && !teamAdds.some((e) => e.name === name)) teamAdds.push({ name, tag: "team", why, resist });
   };
   let teamResist = null;
   if (team) {
     if (team.heals >= 1 && !covers(ANTIHEAL_ITEMS)) addTeam(ADD.antiheal[prof], "Grievous Wounds cuts their team's healing");
     const apLean = team.ap >= 2 && team.ap >= team.ad;
     const adLean = team.ad >= 2 && team.ad > team.ap;
-    if (apLean) { teamResist = "mr"; if (!covers(MR_ITEMS)) addTeam(ADD.mr[prof], "magic resist against their casters"); }
-    else if (adLean) { teamResist = "armor"; if (!covers(ARMOR_SET)) addTeam(ADD.armor[prof], "armor against their physical damage"); }
+    if (apLean) { teamResist = "mr"; if (!covers(MR_ITEMS)) addTeam(ADD.mr[prof], "magic resist against their casters", true); }
+    else if (adLean) { teamResist = "armor"; if (!covers(ARMOR_SET)) addTeam(ADD.armor[prof], "armor against their physical damage", true); }
     if (team.shields >= 1 && prof.startsWith("AD") && listed().some((n) => LETHALITY.has(n)))
       addTeam("Serpent's Fang", "cuts the shields they lean on");
     if (team.dive >= 1) addTeam(ANTIDIVE[prof], team.dive >= 2 ? "survive their dive" : "survive their assassin");
@@ -303,12 +303,12 @@ export function gamePlan({ champ, roleName, roleData, enemyClass = null, mode = 
   const offTeam = teamAdds.filter((e) => !isDef(e.name));
   let seq;
   if (fromMatchup) {
-    // Items 1 to 3 in the data's buying order. Behind, the first defensive answer comes
-    // before item 3; ahead, every answer comes after it.
-    const early = mode === "behind" ? defTeam.slice(0, 1) : [];
+    // Items 1 to 3 in the data's buying order. Behind, an armor or magic resist answer comes
+    // before item 3 (never Guardian Angel, a last buy); the rest, and all of them ahead, after it.
+    const early = mode === "behind" ? defTeam.filter((e) => e.resist && e.name !== "Guardian Angel").slice(0, 1) : [];
     const spare = flex.filter((e) => !teamAdds.some((t) => itemsClash(t.name, e.name)));
     seq = [...open, ...rest.slice(0, 1), ...early, ...rest.slice(1), ...spare.filter((e) => e.needed),
-      ...offTeam, ...defTeam.slice(early.length), ...spare.filter((e) => !e.needed)];
+      ...offTeam, ...defTeam.filter((e) => !early.includes(e)), ...spare.filter((e) => !e.needed)];
   } else if (mode === "behind") {
     // Defensive answers first: the lane's, then the core's own, then the team's;
     // one straight after item 1, then every other buy.

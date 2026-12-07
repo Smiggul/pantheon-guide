@@ -87,6 +87,15 @@ test("nothing in the build clashes, whatever the team", async () => {
   for (const x of names) for (const y of names) assert.ok(!itemsClash(x, y), `${x} + ${y}`);
   assert.ok(names.includes("Lord Dominik's Regards"));
 });
+test("behind, only armor or magic resist comes before item 3 (no third-item Guardian Angel)", () => {
+  const data = { ...DATA, pairs: { "Jinx|Bot|Caitlyn": pair([6672, 3087, 3153, 3036, 3139], "outscale", 30) } };
+  const jinx = C("Jinx"), cait = C("Caitlyn"), enemies = ["Caitlyn", "Zed", "Khazix"];
+  const b = laneTeamBuild({ ...args(jinx, cait, { data, enemies }), role: "Bot" });
+  assert.equal(b.mode, "behind");
+  const names = planOf(jinx, b, cait, enemies, "Bot").map((i) => i.name);
+  const ga = names.indexOf("Guardian Angel"), third = names.indexOf("Blade of The Ruined King");
+  assert.ok(ga > third, names.join(", "));
+});
 test("junglers take the data's pet, supports its quest item and start", () => {
   const data = { ...DATA, pairs: { "Volibear|Jungle|LeeSin": pair([2510, 6675, 3065], null, null, { start: "1102_2003" }),
     "Leona|Support|Nautilus": pair([3190, 3109, 3050], null, null, { start: "3865_2003_2003", quest: 3869 }) } };

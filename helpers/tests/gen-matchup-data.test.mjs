@@ -114,6 +114,10 @@ test("a pair carries the whole build", () => {
   assert.equal(d.quest.high, null);
   assert.deepEqual(d.spells.low, d.spells.high, "low falls back upwards");
 });
+test("Mejai's is never recommended: its win rate says the buyer was already ahead", () => {
+  const d = full(FULL({ item1: [[3041, 78, 60, 900, 9], [6692, 50, 40, 600, 12]] }));
+  assert.equal(d.path.high[0], 6692);
+});
 test("a support's quest item is its own field, not an item slot", () => {
   const d = full(FULL({ startSet: [["3865_2003_2003", 50, 90, 900]], item1: [[3877, 50, 80, 900, 10], [3179, 50, 20, 300, 12]] }), "Support");
   assert.equal(d.quest.high, 3877);
