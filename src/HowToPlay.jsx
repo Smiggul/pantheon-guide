@@ -23,13 +23,12 @@ const champByDisplay = (name) => CHAMPS.find((c) => c.display === name);
 // long "why" of the build (coreNote, plus an alternate's play tips) and the
 // 13 enemy-class pages ("Vs each class"), which the build page now picks on
 // its own from the lane opponent.
-export default function HowToPlay({ champ, role, activeChampRole, buildCorePath, buildCoreNote, buildSideItems, activeAlt, classes, startClass, runeInfo, champImg, itemImg, itemMap, onClose, S }) {
+export default function HowToPlay({ champ, role, activeChampRole, bans = [], buildCorePath, buildCoreNote, buildSideItems, activeAlt, classes, startClass, runeInfo, champImg, itemImg, itemMap, onClose, S }) {
   const classKeys = Object.keys(classes || {});
   const [cls, setCls] = useState(startClass && classes?.[startClass] ? startClass : classKeys[0] || null);
   const ab = abilitiesOf(champ.dd);
   const otp = otpGuideOf(champ.dd);
   const maxOrder = SKILL_MAX[champ.dd] || null;
-  const bans = activeChampRole?.bans || champ.bans || [];
   const synergies = (activeChampRole?.synergies || champ.synergies || synergiesFor(champ.dd, champ.display, role) || []).slice(0, 6);
   const coreItems = (buildCorePath || "").split("›").map((s) => s.trim()).filter(Boolean);
   const sideItems = (buildSideItems || []).slice(0, 8);

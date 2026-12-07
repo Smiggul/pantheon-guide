@@ -6,6 +6,10 @@
 //  champions to that lane, the rest must match the name. Punctuation and spaces
 //  in names are ignored ("kaisa" finds Kai'Sa, "leesin" finds Lee Sin), and
 //  initials work for two-word names ("tf" finds Twisted Fate).
+//
+//  "vs" splits a query into your side and theirs: "darius vs trynda", or just
+//  "vs trynda" for the champion on screen. `me` ({champ, lane}) is that champion;
+//  without it (champ select) there is no versus.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const LANE_WORDS = {
@@ -42,9 +46,37 @@ export function commandEntries(champs, pages) {
   return out;
 }
 
+const VS_WORDS = new Set(["vs", "vs.", "versus"]);
+
+/** "a vs b" -> one entry per opponent matching b, for the champion matching a (or the one on screen). */
+function searchVersus(entries, left, right, me, limit) {
+  const mine = left.length ? searchCommands(entries, left.join(" "), { limit: 400 }).find((e) => e.kind === "champ") : me;
+  if (!mine?.champ) return [];
+  const lane = mine.lane;
+  const found = right.length
+    ? searchCommands(entries, right.join(" "), { limit: 400 }).filter((e) => e.kind === "champ")
+    : entries.filter((e) => e.kind === "champ" && e.lane === lane);
+  const seen = new Set([mine.champ.id]);
+  return found.filter((e) => !seen.has(e.champ.id) && seen.add(e.champ.id)).slice(0, limit)
+    .map((e) => ({ kind: "versus", id: `vs|${mine.champ.id}|${lane || ""}|${e.champ.id}`,
+      label: `${mine.champ.display} vs ${e.champ.display}`, champ: mine.champ, lane, foe: e.champ }));
+}
+
+/** Ids of the rows that offer "vs": one per opponent, on your lane when they play it. */
+export function versusRows(results, me) {
+  const pick = new Map();
+  if (me?.champ) for (const e of results) {
+    if (e.kind !== "champ" || e.champ.id === me.champ.id) continue;
+    if (!pick.has(e.champ.id) || e.lane === me.lane) pick.set(e.champ.id, e.id);
+  }
+  return new Set(pick.values());
+}
+
 /** The entries for a query, best first. An empty query shows the pages and the current champion. */
-export function searchCommands(entries, query, { current, limit = 40 } = {}) {
+export function searchCommands(entries, query, { current, me = null, limit = 40 } = {}) {
   const words = String(query || "").toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const at = me ? words.findIndex((w) => VS_WORDS.has(w)) : -1;
+  if (at >= 0) return searchVersus(entries, words.slice(0, at), words.slice(at + 1), me, limit);
   const lane = words.map((w) => LANE_WORDS[w]).find(Boolean) || null;
   const text = flat(words.filter((w) => !LANE_WORDS[w]).join(""));
   if (!text && !lane) {

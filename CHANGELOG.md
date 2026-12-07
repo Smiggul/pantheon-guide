@@ -16,6 +16,18 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+### Added
+- **Search for a matchup.** Search your champion for its build, then search the opponent and press "vs" (or Shift+Enter) for the build against them. "darius vs trynda" works in one go.
+- **Counters tab.** Next to the build: who is best to play against, who is hardest, the best bans, and every lane matchup, with win rates at your own rank. Click a champion to open that matchup's build.
+- **Your win rate in the matchup** shows beside the opponent.
+
+### Changed
+- **Bans follow the win rates at your rank:** the champions that cost you the most games, in champ select, Draft coach and How to play.
+- **Picking an opponent opens the FRGE-Optimal build** when there is one. The × beside the opponent clears it.
+
+### Removed
+- The Counter picker page. The Counters tab replaces it, with its ability notes.
+
 ## [0.23.7.1] — 2026-12-07
 
 ### Added

@@ -10,7 +10,7 @@ import { skillOrderOf, skillSequenceOf, NO_ULT } from "./data/skillOrders.js";
 import { encodeBuild, decodeBuild } from "./data/buildCodec.js";
 import TierList from "./TierList.jsx";
 import JunglePanel from "./JunglePanel.jsx";
-import CounterPicker from "./CounterPicker.jsx";
+import CountersTab from "./CountersTab.jsx";
 import DraftCoach from "./DraftCoach.jsx";
 import HowToPlay from "./HowToPlay.jsx";
 import InGameView from "./InGameView.jsx";
@@ -34,6 +34,7 @@ import { inGame as T } from "./theme.js";
 import { Seg, ItemSetCard, SituationalCard, SkillsCard, RunesCard, Finding, EnemyChip, MoreBuilds, VerdictChip } from "./ForgeCards.jsx";
 import { champColours, layoutOf, LANE, card as cardStyle, h2 as h2Style, head as headStyle, textBtn } from "./forgeStyle.js";
 import { loadMatchupData, dynamicRunesFor, matchupFor, runeResetKey } from "./data/matchupData.js";
+import { loadMatchupRates, ratesFor, rateVs, bansFrom } from "./data/matchupRates.js";
 import { laneTeamBuild, liveEnemies as liveEnemyDds } from "./data/laneTeamBuild.js";
 import { buildOptions, LANE_TEAM_KEY } from "./data/buildOptions.js";
 import { bracketForTiers, clientUp, readRank } from "./data/rankBracket.js";
@@ -534,6 +535,11 @@ export default function App() {
   const [csFrozen, setCsFrozen] = useState(null);   // last locked matchup, kept on screen in-game
   const [rankBracket, setRankBracket] = useState("high");
   useEffect(() => { let live = true; loadMatchupData().then((d) => { if (live) setMatchupData(d); }); return () => { live = false; }; }, []);
+  // Lane win rates (public/data/matchup-rates.json): the Counters tab, the rate beside
+  // the opponent and the bans. null = the hand-picked bans and no Counters tab.
+  const [matchupRates, setMatchupRates] = useState(null);
+  useEffect(() => { let live = true; loadMatchupRates().then((d) => { if (live) setMatchupRates(d); }); return () => { live = false; }; }, []);
+  const [pageTab, setPageTab] = useState("build");   // "build" | "counters", on the champion page
   const openClass = (foeChamp && classOf(foeChamp.dd)) || classPick;
   // The header's "vs" picker (outside champ select only; in champ select the
   // Enemy team panel is the one place the opponent is chosen). DDragon id.
@@ -747,6 +753,13 @@ useEffect(() => {
   const activeChampRole = champ.roles
     ? (champ.roles[currentRole] || champ.roles[champ.lanes[0]])
     : champ;
+
+  // This champion and role into every common lane opponent, at the player's rank.
+  const laneRates = ratesFor(matchupRates, champ.dd, currentRole, rankBracket);
+  const banNames = (() => {
+    const fromData = bansFrom(laneRates).map((r) => CHAMPS.find((c) => c.dd === r.dd)?.display).filter(Boolean);
+    return fromData.length ? fromData : activeChampRole?.bans || champ.bans || [];
+  })();
 
   // ── Alternate / off-meta build overlay ──────────────────────────────────────
   const altList = champ.altBuilds?.[currentRole] || [];
@@ -1728,7 +1741,14 @@ useEffect(() => {
   }, [leagueUp, inChampSelect]);
   useEffect(() => {
     if (!inChampSelect) setOppOverride(null);
+    // Browsing a matchup must not decide what champ select shows or imports.
+    else { setVsPick(null); setPageTab("build"); }
   }, [inChampSelect]);
+  // An opponent picked while browsing opens the matchup's own build; clearing it goes
+  // back to the main one. Runs after the reset on a champion or role change (above).
+  useEffect(() => {
+    setAltBuildIdx((i) => (vsPick ? LANE_TEAM_IDX : i === LANE_TEAM_IDX ? -1 : i));
+  }, [vsPick, champ.id, currentRole, LANE_TEAM_IDX]);
   // In game the app shows only the imported build (InGameView); "Full guide"
   // opts out until the next game.
   const [inGameGuide, setInGameGuide] = useState(false);
@@ -1842,7 +1862,8 @@ useEffect(() => {
   const navLinks = [
     { id:"forge",   label:"Build Forge",    on:forgeOpen,          act:() => setForgeOpen(true) },
     { id:"howto",   label:"How to play",    on:view === "howto",   act:() => setView("howto") },
-    { id:"counter", label:"Counter picker", on:view === "counter", act:() => setView("counter") },
+    ...(laneRates.length ? [{ id:"counter", label:"Counters", on:view === "build" && pageTab === "counters",
+      act:() => { setView("build"); setPageTab("counters"); } }] : []),
     { id:"draft",   label:"Draft coach",    on:view === "draft",   act:() => setView("draft") },
     { id:"tiers",   label:"Tier list",      on:view === "tiers",   act:() => setView("tiers") },
     { id:"jungle",  label:"Jungle coach",   on:jungleOpen,         act:() => { setView("build"); setJungleOpen(true); } },
@@ -1850,12 +1871,22 @@ useEffect(() => {
   // Ctrl+K command menu: every champion per lane, plus the pages above and Settings
   const commandPages = [
     ...navLinks.map((n) => ({ ...n, words: { forge: "items custom edit", howto: "guide tips combos",
-      counter: "counters matchups", draft: "champ select picks bans", tiers: "tiers meta", jungle: "clear pathing" }[n.id] })),
+      counter: "counters matchups bans", draft: "champ select picks bans", tiers: "tiers meta", jungle: "clear pathing" }[n.id] })),
     { id:"settings", label:"Settings", words:"options preferences startup updates", act:() => setSettingsOpen(true) },
   ];
+  // A search starts over: the champion's own build, no opponent.
   const pickFromMenu = (c, lane) => {
     pickChamp(c);
     if (lane && c.roles?.[lane]) setActiveRole(lane);
+    setVsPick(null);
+    setPageTab("build");
+    setView("build");
+  };
+  const pickVersus = (c, lane, foe) => {
+    if (c.id !== champ.id) pickChamp(c);
+    if (lane && c.roles?.[lane]) setActiveRole(lane);
+    setVsPick(foe.dd);
+    setPageTab("build");
     setView("build");
   };
   const barBtn = (on = false) => ({ border:0, background:"transparent", color: on ? T.text : T.muted,
@@ -1914,9 +1945,11 @@ useEffect(() => {
         )}
         <div style={{ marginLeft:"auto", display:"flex", alignItems:"center", gap: L === "narrow" ? "12px" : "16px",
           color:T.muted, fontSize:"13px", minWidth:0 }}>
-          <button type="button" onClick={() => setCmdOpen(true)} title="Find a champion or page"
-            style={{ ...barBtn(), display:"flex", alignItems:"center", gap:"8px" }}>
-            {wideL ? "Search champion" : "Search"}
+          <button type="button" onClick={() => setCmdOpen(true)} title="Find a champion, a matchup or a page"
+            style={{ ...barBtn(), display:"flex", alignItems:"center", justifyContent:"space-between", gap:"12px",
+              ...(L === "narrow" ? {} : { width: wideL ? "260px" : "180px", height:"34px", padding:"0 10px 0 14px",
+                background:T.surface, border:`1px solid ${T.rule}`, borderRadius:"10px", boxSizing:"border-box" }) }}>
+            {wideL ? "Search champion or matchup" : "Search"}
             {L !== "narrow" && <span style={{ display:"flex", gap:"3px" }}><Kbd>Ctrl</Kbd><Kbd>K</Kbd></span>}
           </button>
           {isDesktop && (
@@ -1968,7 +2001,8 @@ useEffect(() => {
 
       {cmdOpen && (
         <CommandMenu entries={commandEntries(CHAMPS, commandPages)} current={champ.id} champImg={champImg}
-          onChamp={pickFromMenu} onClose={() => setCmdOpen(false)} />
+          me={inChampSelect ? null : { champ, lane: currentRole }}
+          onChamp={pickFromMenu} onVersus={pickVersus} onClose={() => setCmdOpen(false)} />
       )}
 
       {/* ── TIER LIST — full-page overlay ── */}
@@ -1985,19 +2019,6 @@ useEffect(() => {
         </div>
       )}
 
-      {/* ── COUNTER PICKER — full-page matchup spread ── */}
-      {view === "counter" && (
-        <div style={{ position:"fixed", inset:0, zIndex:120, overflowY:"auto",
-          background: frgeTheme === "forge" ? "#121013" : "radial-gradient(ellipse at 15% 5%,#2A2F38 0%,#1B1B1E 55%,#161618 100%)" }}>
-          {frgeTheme === "forge" && skinFixedLayer(0.24)}
-          <div style={{ position:"relative", zIndex:1 }}>
-            <CounterPicker champ={champ} role={currentRole} champImg={champImg} S={S}
-              onClose={() => setView("build")}
-              onPick={(c) => { pickChamp(c); setView("build"); }} />
-          </div>
-        </div>
-      )}
-
       {/* ── DRAFT COACH — the enemy comp as a whole ── */}
       {view === "draft" && (
         <div style={{ position:"fixed", inset:0, zIndex:120, overflowY:"auto",
@@ -2007,7 +2028,7 @@ useEffect(() => {
             <DraftCoach champ={champ} role={currentRole} champImg={champImg} S={S}
               liveEnemies={liveEnemies} isLive={csActive && liveEnemies.length > 0}
               laneFoe={csOppChamp || foeChamp}
-              bans={activeChampRole?.bans || champ.bans || []}
+              bans={banNames}
               replacements={activeChampRole?.replacements || champ.replacements || []}
               synergies={activeChampRole?.synergies || champ.synergies || synergiesFor(champ.dd, champ.display, currentRole) || []}
               onBan={isDesktop ? banHover : null}
@@ -2023,7 +2044,7 @@ useEffect(() => {
           background: frgeTheme === "forge" ? "#121013" : "radial-gradient(ellipse at 15% 5%,#2A2F38 0%,#1B1B1E 55%,#161618 100%)" }}>
           {frgeTheme === "forge" && skinFixedLayer(0.24)}
           <div style={{ position:"relative", zIndex:1 }}>
-            <HowToPlay champ={champ} role={currentRole} activeChampRole={activeChampRole}
+            <HowToPlay champ={champ} role={currentRole} activeChampRole={activeChampRole} bans={banNames}
               buildCorePath={buildCorePath} buildCoreNote={buildCoreNote} buildSideItems={buildSideItems}
               activeAlt={activeAlt} classes={CLASSES} startClass={openClass}
               runeInfo={recommendedRunes} champImg={champImg} itemImg={itemImg} itemMap={itemMap} S={S}
@@ -2343,7 +2364,7 @@ useEffect(() => {
         // longer decide anything.
         const draftOpen = csActive && !dispCs.pickCompleted;
         const tiles = draftOpen ? [
-          { label:"Ban", kind:"ban", names: activeChampRole?.bans || champ.bans },
+          { label:"Ban", kind:"ban", names: banNames },
           { label:"If banned", kind:"pick", names: activeChampRole?.replacements || champ.replacements },
           { label:"Synergy", kind:"none", names: activeChampRole?.synergies || champ.synergies
             || synergiesFor(champ.dd, champ.display, currentRole) },
@@ -2838,6 +2859,9 @@ useEffect(() => {
           : CHAMPS.filter((c) => (c.lanes || []).includes(currentRole)))
           .filter((c) => c.id !== champ.id)
           .sort((a, b) => a.display.localeCompare(b.display));
+        const vsRate = rateVs(laneRates, vsChamp?.dd);
+        const showCounters = pageTab === "counters" && laneRates.length > 0;
+        const hasBuildRow = buildOpts.tabs.length > 1 || buildOpts.groups.length > 0 || !!verdict?.verdict;
         const vsPill = inChampSelect ? (
           // In champ select the opponent is set in the Enemy team panel only.
           <span title="Change it in the Enemy team panel" style={pill}>{vsBody}</span>
@@ -2871,10 +2895,6 @@ useEffect(() => {
                       </button>
                     ))}
                   </div>
-                  {vsPick && (
-                    <button type="button" onClick={() => { setVsPick(null); setVsOpen(false); }}
-                      style={{ ...textBtn, marginTop:"10px" }}>Clear opponent</button>
-                  )}
                 </div>
               </>
             )}
@@ -2961,6 +2981,16 @@ useEffect(() => {
               <div style={{ display:"flex", alignItems:"center", gap:"14px", flexWrap:"wrap", minWidth:0,
                 ...(wideL ? { marginLeft:"auto" } : { order:1, flexBasis:"100%" }) }}>
                 {vsPill}
+                {vsChamp && !inChampSelect && (
+                  <button type="button" onClick={() => setVsPick(null)} aria-label="Clear opponent" title="Clear opponent"
+                    style={{ width:"32px", height:"32px", marginLeft:"-8px", border:0, borderRadius:"50%", cursor:"pointer",
+                      background:T.raised, color:T.muted, font:`500 16px/1 ${T.font}` }}>×</button>
+                )}
+                {vsRate && (
+                  <span style={{ whiteSpace:"nowrap", color:T.muted, fontVariantNumeric:"tabular-nums" }}>
+                    <b style={{ color:T.text, fontWeight:600 }}>{vsRate.wr.toFixed(1)}%</b> · {vsRate.games.toLocaleString("en-US")} games
+                  </span>
+                )}
                 <div style={L === "docked" ? { marginLeft:"auto" } : undefined}>
                   <Seg label="Game state" value={mode} onPick={setMode} colours={colours} disabled={buildLocked}
                     title={buildLocked ? "Clear the Build Forge set to switch game state" : undefined}
@@ -2982,20 +3012,31 @@ useEffect(() => {
               <p style={{ margin:"8px 0 0", fontSize:"13px", color:LANE }}>{applyState.msg}</p>
             )}
 
-            <Finding notes={notes} style={wideL ? undefined : { marginTop:"10px", fontSize:"14px", lineHeight:"20px" }} />
-
-            {/* the builds: two tabs (main, FRGE-Optimal), the alternates behind "More builds" */}
-            {(buildOpts.tabs.length > 1 || buildOpts.groups.length > 0 || verdict?.verdict) && (
+            {/* one row: the page's tabs, then the builds (main, FRGE-Optimal, the alternates behind "More builds") */}
+            {(laneRates.length > 0 || hasBuildRow) && (
               <div style={{ display:"flex", alignItems:"center", gap:"12px", marginTop: wideL ? "12px" : "10px", minWidth:0, flexWrap:"wrap" }}>
-                <span style={{ color:T.faint, fontSize:"13px", flex:"none" }}>Build</span>
-                <Seg label="Build" items={buildOpts.tabs} value={buildIdx >= 0 ? "" : String(buildIdx)} colours={colours}
-                  onPick={(k) => setAltBuildIdx(Number(k))} />
-                <MoreBuilds key={`${champ.id}|${currentRole}`} groups={buildOpts.groups} value={String(buildIdx)} colours={colours}
-                  onPick={(k) => setAltBuildIdx(Number(k))} />
-                <VerdictChip verdict={verdict?.verdict} turnMinute={verdict?.turnMinute}
-                  line={activeAlt?.tag === "laneTeam" ? activeAlt.planLine : null} />
+                {laneRates.length > 0
+                  ? <Seg label="Page" value={showCounters ? "counters" : "build"} onPick={setPageTab} colours={colours}
+                      items={[{ key:"build", label:"Build" }, { key:"counters", label:"Counters" }]} />
+                  : <span style={{ color:T.faint, fontSize:"13px", flex:"none" }}>Build</span>}
+                {hasBuildRow && !showCounters && (<>
+                  {laneRates.length > 0 && L !== "narrow" && <span aria-hidden="true" style={{ width:"1px", height:"20px", background:T.rule, flex:"none" }} />}
+                  <Seg label="Build" items={buildOpts.tabs} value={buildIdx >= 0 ? "" : String(buildIdx)} colours={colours}
+                    onPick={(k) => setAltBuildIdx(Number(k))} />
+                  <MoreBuilds key={`${champ.id}|${currentRole}`} groups={buildOpts.groups} value={String(buildIdx)} colours={colours}
+                    onPick={(k) => setAltBuildIdx(Number(k))} />
+                  <VerdictChip verdict={verdict?.verdict} turnMinute={verdict?.turnMinute}
+                    line={activeAlt?.tag === "laneTeam" ? activeAlt.planLine : null} />
+                </>)}
               </div>
             )}
+
+            {showCounters ? (
+              <CountersTab key={`${champ.id}|${currentRole}`} champ={champ} rows={laneRates} bans={banNames} foe={vsChamp}
+                champByDd={DD_TO_CHAMP} champImg={champImg} layout={L}
+                onPick={inChampSelect ? null : (foe) => pickVersus(champ, currentRole, foe)} />
+            ) : (<>
+            <Finding notes={notes} style={wideL ? undefined : { marginTop:"10px", fontSize:"14px", lineHeight:"20px" }} />
 
             {wideL ? (
               <div style={{ display:"grid", gap:"24px", marginTop:"12px", alignItems:"start",
@@ -3011,6 +3052,7 @@ useEffect(() => {
                 </div>
               </div>
             )}
+            </>)}
           </main>
         );
       })()}
