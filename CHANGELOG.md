@@ -26,6 +26,9 @@ rolled into a numbered version when a build is cut.
 - **12 alternates removed** that only reordered the main build's items or that almost nobody plays (Sett Top Hail of Blades, Volibear Top Full Tank, Jinx Phantom Dancer kite, Lee Sin Sundered Sky, Garen Youmuu's lethality, Naafiri lethality burst, Jhin Collector, Talon Axiom Arcanist, Vex Stormsurge, Bel'Veth Guinsoo's, Anivia Malignance, Illaoi Sterak's second).
 - **Tier list updated for patch 26.23.** All three brackets now come from live win and pick rates. Overall: Garen and Singed are OP top, Sion and Wukong OP in the jungle, Ekko and Fizz OP mid, Kog'Maw OP bot, Taric and Leona OP support. Low Elo now reflects Iron to Silver games.
 
+### Security
+- Updated Electron to 43.9.1 and the update checker's file reader.
+
 ## [0.23.6.1] — 2026-11-30
 
 ### Added
