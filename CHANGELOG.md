@@ -16,6 +16,8 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+## [0.23.7.1] — 2026-12-07
+
 ### Added
 - **Runes follow your lane matchup.** Once your lane opponent is known, the main build's rune page comes from what wins in that exact matchup at your own rank (Iron-Silver, Gold-Platinum or Emerald+, read from the League client). Your curated pages and alternates keep their own runes.
 - **"FRGE-Optimal" build.** A second build tab, once your lane opponent is known: matchup items and runes, ordered by who outscales whom, with answers to the enemy team.
