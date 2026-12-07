@@ -245,7 +245,7 @@ The owner found everything static: one rune page per champion-role for all 13 cl
 ### Search, versus and Counters (2026-12-07)
 The owner asked for lolalytics' flow: search, build, second search, build vs, plus a counters tab with the best to play against and the best bans. Spec and plan: `docs/superpowers/specs/2026-12-07-search-versus-counters-design.md`, `docs/superpowers/plans/2026-12-07-search-versus-counters.md`.
 - **Data:** `npm run gen:rates` (`helpers/gen-matchup-rates.mjs`, `helpers/matchup/rates.mjs`) sums the per-tier role pages into the three brackets. An opponent needs 200 games and 0.3% of the role's games. It writes nothing when under 90% of champion-roles have data.
-- **Bans** (`bansFrom`): (your average win rate - win rate into them) x games, only lanes under 50%. They replace the hand-picked ones everywhere, Pantheon Top's Jax included (the owner, 2026-12-07); the authored `bans` stay as the fallback.
+- **Bans** (`bansFrom`): (your average win rate - win rate into them) x games, only lanes under 50%. They replace the hand-picked ones everywhere, Pantheon Top's Jax included (the owner, 2026-12-07); the authored `bans` fill up to three when a champion has fewer losing lanes (`banList`).
 - **Search:** `data/commandSearch.js` splits on "vs"; `CommandMenu` offers "vs" on each opponent's row. A plain pick clears the opponent. There is no versus in champ select, and entering champ select clears `vsPick`, so browsing never decides what is imported.
 - **Layout:** Build / Counters share one row with the build choices, so the page is no taller. Champ select with five enemies already scrolled at 1440x900 and 806x1000 before this (155 px and 189 px).
 

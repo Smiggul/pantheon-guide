@@ -34,7 +34,7 @@ import { inGame as T } from "./theme.js";
 import { Seg, ItemSetCard, SituationalCard, SkillsCard, RunesCard, Finding, EnemyChip, MoreBuilds, VerdictChip } from "./ForgeCards.jsx";
 import { champColours, layoutOf, LANE, card as cardStyle, h2 as h2Style, head as headStyle, textBtn } from "./forgeStyle.js";
 import { loadMatchupData, dynamicRunesFor, matchupFor, runeResetKey } from "./data/matchupData.js";
-import { loadMatchupRates, ratesFor, rateVs, bansFrom } from "./data/matchupRates.js";
+import { loadMatchupRates, ratesFor, rateVs, banList } from "./data/matchupRates.js";
 import { laneTeamBuild, liveEnemies as liveEnemyDds } from "./data/laneTeamBuild.js";
 import { buildOptions, LANE_TEAM_KEY } from "./data/buildOptions.js";
 import { bracketForTiers, clientUp, readRank } from "./data/rankBracket.js";
@@ -756,10 +756,7 @@ useEffect(() => {
 
   // This champion and role into every common lane opponent, at the player's rank.
   const laneRates = ratesFor(matchupRates, champ.dd, currentRole, rankBracket);
-  const banNames = (() => {
-    const fromData = bansFrom(laneRates).map((r) => CHAMPS.find((c) => c.dd === r.dd)?.display).filter(Boolean);
-    return fromData.length ? fromData : activeChampRole?.bans || champ.bans || [];
-  })();
+  const banNames = banList(laneRates, (dd) => CHAMPS.find((c) => c.dd === dd)?.display, activeChampRole?.bans || champ.bans);
 
   // ── Alternate / off-meta build overlay ──────────────────────────────────────
   const altList = champ.altBuilds?.[currentRole] || [];

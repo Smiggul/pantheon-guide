@@ -39,3 +39,9 @@ export function bansFrom(rows, n = 3) {
   const cost = (r) => (avg - r.wr) * r.games;
   return rows.filter((r) => r.wr < avg && r.wr < 50).sort((a, b) => cost(b) - cost(a)).slice(0, n);
 }
+
+/** Three ban names: the data's, then the authored ones (a strong champion has few losing lanes). */
+export function banList(rows, nameOf, authored = []) {
+  const fromData = bansFrom(rows).map((r) => nameOf(r.dd)).filter(Boolean);
+  return [...new Set([...fromData, ...authored])].slice(0, 3);
+}

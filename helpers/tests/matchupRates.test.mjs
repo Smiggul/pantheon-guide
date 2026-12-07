@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadMatchupRates, ratesFor, rateVs, bestInto, hardestInto, bansFrom } from "../../src/data/matchupRates.js";
+import { loadMatchupRates, ratesFor, rateVs, bestInto, hardestInto, bansFrom, banList } from "../../src/data/matchupRates.js";
 import { DDRAGON_VERSION } from "../../src/data/lcuData.js";
 
 const PATCH = DDRAGON_VERSION.split(".").slice(0, 2).join(".");
@@ -41,4 +41,12 @@ test("bans weigh how badly you lose by how often you meet them", () => {
   assert.deepEqual(bansFrom(rows, 2).map((r) => r.dd), ["Malphite", "Yorick"]);
   assert.ok(!bansFrom(rows, 6).some((r) => r.dd === "Vayne"), "never ban a lane you win");
   assert.deepEqual(bansFrom([], 3), []);
+});
+
+test("banList: data bans first, the authored ones fill up to three without repeats", () => {
+  const name = (dd) => ({ Yorick: "Yorick", DrMundo: "Dr. Mundo" })[dd];
+  const rows = [{ dd: "Yorick", wr: 42, games: 1000 }, { dd: "Garen", wr: 53, games: 1000 }];
+  assert.deepEqual(banList(rows, name, ["Malphite", "Yorick", "Jax", "Teemo"]), ["Yorick", "Malphite", "Jax"]);
+  assert.deepEqual(banList([], name, ["Malphite", "Gangplank", "Jax"]), ["Malphite", "Gangplank", "Jax"]);
+  assert.deepEqual(banList([], name, undefined), []);
 });
