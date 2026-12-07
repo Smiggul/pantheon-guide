@@ -16,6 +16,12 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+### Fixed
+- **How to play** shows the skill order for your role, the same as the build page.
+
+### Changed
+- The spelling checker is off, so FRGE no longer contacts Google.
+
 ## [0.23.10.1] — 2026-12-07
 
 ### Changed

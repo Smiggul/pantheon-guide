@@ -83,6 +83,7 @@ function createWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      spellcheck: false, // it can download a word list from Google
       preload: path.join(__dirname, "preload.cjs"),
     },
   });

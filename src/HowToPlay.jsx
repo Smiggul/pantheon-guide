@@ -2,7 +2,7 @@ import { useState } from "react";
 import { abilitiesOf } from "./data/abilities.js";
 import { otpGuideOf } from "./data/otpGuides.js";
 import { ITEM_RATIONALE } from "./data/itemRationale.js";
-import { SKILL_MAX, NO_ULT } from "./data/skillOrders.js";
+import { skillOrderOf, NO_ULT } from "./data/skillOrders.js";
 import { matchup, THREAT_LABEL } from "./data/counterPicker.js";
 import { synergiesFor } from "./data/synergies.js";
 import { CHAMPS } from "./data/champs/index.js";
@@ -28,7 +28,7 @@ export default function HowToPlay({ champ, role, activeChampRole, bans = [], bui
   const [cls, setCls] = useState(startClass && classes?.[startClass] ? startClass : classKeys[0] || null);
   const ab = abilitiesOf(champ.dd);
   const otp = otpGuideOf(champ.dd);
-  const maxOrder = SKILL_MAX[champ.dd] || null;
+  const maxOrder = skillOrderOf(champ.dd, activeChampRole, activeAlt); // as on the build page
   const synergies = (activeChampRole?.synergies || champ.synergies || synergiesFor(champ.dd, champ.display, role) || []).slice(0, 6);
   const coreItems = (buildCorePath || "").split("›").map((s) => s.trim()).filter(Boolean);
   const sideItems = (buildSideItems || []).slice(0, 8);
@@ -80,7 +80,6 @@ export default function HowToPlay({ champ, role, activeChampRole, bans = [], bui
             </div>
             <div style={{ fontSize:"12px", color:dim, marginTop:"5px" }}>
               {ab?.title ? `“${ab.title}” · ` : ""}{role}
-              {otp && <span style={{ color:goldDim }}> · tips from OTP <b style={{ color:gold }}>{otp.otp}</b></span>}
             </div>
           </div>
           <button onClick={onClose} className="frge-pill"

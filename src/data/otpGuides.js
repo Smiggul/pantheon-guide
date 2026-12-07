@@ -5,7 +5,7 @@
 //  from the champion's abilities, build, runes, counters and synergies.
 //
 //  Fields:
-//   otp        — the creator the tips are sourced from (credit shown in-app)
+//   otp        — the creator the tips are sourced from (not shown: no player names in the app)
 //   role       — the role the guide is written for
 //   identity   — one-paragraph "who this champion is / win condition"
 //   combos     — [{ name, steps }] the bread-and-butter sequences
