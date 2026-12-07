@@ -16,3 +16,13 @@ export function matchupImportKey({ live, follow, busy, forged, optimal, champDd,
   if (!live || !follow || busy || forged || !optimal || !foeDd || !myDd || myDd !== champDd) return null;
   return [champDd, role, foeDd, bracket, ...[...enemies].sort()].join("|");
 }
+
+// In game the view shows the imported build. When the "vs" opponent is no longer the one it
+// was made for, it follows to that matchup's FRGE-Optimal build (the owner, 2026-12-07: the
+// build works off the same "playing vs" logic). A build picked by hand (a meme build) stays.
+export function followsOpponentInGame({ imp, champDd, role, opponent, buildFoe, optimal }) {
+  if (!imp || !opponent || !optimal) return false;
+  if (imp.champDd !== champDd || imp.role !== role) return false;
+  if (imp.alt && imp.alt.tag !== "laneTeam") return false;
+  return opponent !== imp.foe && buildFoe === opponent;
+}

@@ -37,7 +37,7 @@ import { loadMatchupData, dynamicRunesFor, matchupFor, runeResetKey } from "./da
 import { loadMatchupRates, ratesFor, rateVs, banList } from "./data/matchupRates.js";
 import { laneTeamBuild, liveEnemies as liveEnemyDds } from "./data/laneTeamBuild.js";
 import { buildOptions, LANE_TEAM_KEY } from "./data/buildOptions.js";
-import { matchupImportKey } from "./data/champSelectImport.js";
+import { matchupImportKey, followsOpponentInGame } from "./data/champSelectImport.js";
 import { bracketForTiers, clientUp, readRank } from "./data/rankBracket.js";
 
 // ── Live champ-select lookup maps (LCU numeric championId ↔ app champ) ────────
@@ -2064,8 +2064,11 @@ useEffect(() => {
         const igChamp = imp ? (CHAMPS.find((c) => c.dd === imp.champDd) || champ) : champ;
         const igRole = imp ? imp.role : currentRole;
         const igRoleData = igChamp.roles ? (igChamp.roles[igRole] || Object.values(igChamp.roles)[0]) : igChamp;
-        const igAlt = imp ? imp.alt : activeAlt;
-        const igExp = imp ? imp.exp : buildExport(champ, currentRole, openClass, activeAlt, runeSel, null, foeChamp,
+        // A changed opponent brings that matchup's items and skills; the runes are locked in.
+        const follows = followsOpponentInGame({ imp, champDd: champ.dd, role: currentRole, opponent: csOppChamp?.display || null,
+          buildFoe: foeChamp?.display || null, optimal: activeAlt?.tag === "laneTeam" });
+        const igAlt = imp && !follows ? imp.alt : activeAlt;
+        const igExp = imp && !follows ? imp.exp : buildExport(champ, currentRole, openClass, activeAlt, imp ? imp.runes : runeSel, null, foeChamp,
           { mode: buildMode, enemies: planEnemies });
         const staleFoe = imp && csOppChamp && imp.foe !== csOppChamp.display ? csOppChamp.display : null;
         // Colour option C for the champion in this game (the app's champion
@@ -2087,13 +2090,13 @@ useEffect(() => {
                 enemies={(csEnemyAnalysis?.members || []).map((m) => DD_TO_CHAMP[m.dd]).filter(Boolean)}
                 foeManual={!!oppOverride} onFoe={setOppOverride}
                 exp={igExp} runes={imp ? imp.runes : runeSel}
-                imported={!!imp} staleFoe={staleFoe} importedFoe={imp?.foe || null}
+                imported={!!imp} follows={follows} staleFoe={staleFoe} importedFoe={imp?.foe || null}
                 itemName={(id) => itemNames[id] || ""}
                 runeSrc={(n) => runeImg(n, runeMap)} spellSrc={(n) => spellImg(n, spellMap)}
                 champImg={champImg} colours={igColours}
                 skills={{ max: skillOrderOf(igChamp.dd, igRoleData, igAlt),
                   seq: skillSequenceOf(igChamp.dd, igRoleData, igAlt), noUlt: NO_ULT.has(igChamp.dd) }}
-                spells={igAlt?.spells || spellsFor(igChamp.dd, igRole)}
+                spells={(imp ? imp.alt : activeAlt)?.spells || spellsFor(igChamp.dd, igRole)}
                 width={winW}
                 feedback={
                   <FeedbackBubble S={S} appVersion={appVersion} patch={GAME_PATCH} champ={igChamp.display} role={igRole}

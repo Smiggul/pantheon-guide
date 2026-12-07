@@ -20,11 +20,13 @@ import { LANE, layoutOf } from "./forgeStyle.js";
 // The lane opponent can be changed here too (the user, 2026-10-26: the guess is
 // wrong often enough that it must be correctable mid-game, without leaving this
 // view). enemies: the enemy team's CHAMPS entries; onFoe(dd) sets the opponent,
-// onFoe(null) goes back to the guess; foeManual says it was set by hand. The
-// build stays the imported one: a changed opponent only adds the warning, since
-// nothing can be imported into a game already running.
+// onFoe(null) goes back to the guess; foeManual says it was set by hand. follows:
+// the opponent changed and exp is that matchup's build (followsOpponentInGame);
+// the runes stay the imported ones and the warning says the shop has the old
+// set, since nothing can be imported into a game already running. Without data
+// for the new opponent the imported build stays, with the warning.
 export default function InGameView({
-  champ, roleName, alt, foe, foeClass, exp, runes, imported, staleFoe, importedFoe,
+  champ, roleName, alt, foe, foeClass, exp, runes, imported, follows = false, staleFoe, importedFoe,
   enemies = [], foeManual = false, onFoe,
   itemName, runeSrc, spellSrc, champImg, colours,
   skills, spells, width, onShowGuide, feedback,
@@ -47,7 +49,7 @@ export default function InGameView({
 
   const setCard = (
     <ItemSetCard blocks={blocks} notes={notes} itemName={itemName} colours={colours} layout={layout}
-      sub={imported ? "As imported" : "Not imported"} style={area("set")} />
+      sub={imported && !follows ? "As imported" : "Not imported"} style={area("set")} />
   );
   const runesCard = <RunesCard runes={runes} runeSrc={runeSrc} layout={layout} style={area("runes")} />;
   const skillsCard = (
@@ -57,6 +59,8 @@ export default function InGameView({
 
   const warn = !imported
     ? "Not imported this game: this build is not in your client."
+    : follows
+    ? importedFoe ? `Your shop still has the ${importedFoe} build.` : "Your shop still has the build you imported."
     : staleFoe
     ? importedFoe
       ? `Imported for ${importedFoe}: not tuned for ${staleFoe}.`
