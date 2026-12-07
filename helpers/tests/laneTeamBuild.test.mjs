@@ -9,17 +9,21 @@ import { DDRAGON_VERSION } from "../../src/data/lcuData.js";
 const PATCH = DDRAGON_VERSION.split(".").slice(0, 2).join(".");
 const C = (dd) => CHAMPS.find((c) => c.dd === dd);
 const VOLI = C("Volibear"), FIORA = C("Fiora"), IRELIA = C("Irelia"), KAYLE = C("Kayle");
-// Emerald+ matchup data (30 days to 2026-10-22), slots 1-3: [id, wr, games, minute].
-const pair = (slots, verdict, turnMinute) => ({ runes: { low: "mid", mid: "high", high: null },
-  items: { low: "mid", mid: "high", high: slots.map((ids) => ids.map((id) => [id, 0.5, 500, 12])) },
-  scaling: { low: "mid", mid: "high", high: verdict ? { verdict, turnMinute } : null } });
-const DATA = { patch: PATCH, itemNames: { 2510: "Dusk and Dawn", 3087: "Statikk Shiv", 6675: "Navori Flickerblade", 3065: "Spirit Visage",
-  3153: "Blade of The Ruined King", 3181: "Hullbreaker", 6672: "Kraken Slayer", 3115: "Nashor's Tooth", 3089: "Rabadon's Deathcap" },
-pairs: {
-  "Volibear|Top|Fiora": pair([[2510, 3087], [6675, 2510], [3065]], "fade", 35),
-  "Irelia|Top|Kayle": pair([[3153], [3181], [6672]], "fade", 30),
-  "Kayle|Top|Irelia": pair([[3115], [2510], [3089]], "outscale", 35),
-  "Volibear|Top|Garen": pair([[2510], [6675], [3065]], "even", null),
+// Matchup data as the generator writes it: five items in buying order, then the rest.
+const ITEMS = { 2510: "Dusk and Dawn", 3087: "Statikk Shiv", 6675: "Navori Flickerblade", 3065: "Spirit Visage", 3053: "Sterak's Gage",
+  3153: "Blade of The Ruined King", 3181: "Hullbreaker", 6672: "Kraken Slayer", 3115: "Nashor's Tooth", 3089: "Rabadon's Deathcap",
+  3036: "Lord Dominik's Regards", 3071: "Black Cleaver", 6333: "Death's Dance", 3742: "Dead Man's Plate", 3139: "Mercurial Scimitar",
+  3158: "Ionian Boots of Lucidity", 3047: "Plated Steelcaps", 1036: "Long Sword", 2031: "Refillable Potion", 2003: "Health Potion",
+  1102: "Gustwalker Hatchling", 3865: "World Atlas", 3869: "Celestial Opposition", 3190: "Locket of the Iron Solari", 3109: "Knight's Vow", 3050: "Zeke's Convergence" };
+const all = (v) => ({ low: "mid", mid: "high", high: v });
+const pair = (path, verdict, turnMinute, o = {}) => ({ runes: all(null), path: all(path), boots: all(o.boots ?? null), start: all(o.start ?? null),
+  spells: all(o.spells ?? null), skill: all(o.skill ?? null), quest: all(o.quest ?? null), scaling: all(verdict ? { verdict, turnMinute } : null) });
+const DATA = { patch: PATCH, items: ITEMS, pages: [], pairs: {
+  "Volibear|Top|Fiora": pair([2510, 6675, 3065, 3742, 3053], "fade", 35,
+    { boots: 3158, start: "1036_2031", spells: ["Flash", "Ghost"], skill: "WQE|WQEWWRWQWQRQQEEREE" }),
+  "Irelia|Top|Kayle": pair([3153, 3181, 6672], "fade", 30),
+  "Kayle|Top|Irelia": pair([3115, 2510, 3089], "outscale", 35),
+  "Volibear|Top|Garen": pair([2510, 6675, 3065], "even", null),
 } };
 const args = (champ, foe, extra = {}) => ({ champ, role: "Top", foe, enemies: [], mode: "behind", bracket: "high", data: DATA, enemyClass: "SKIRMISHER", ...extra });
 const split = (p) => p.split("›").map((s) => s.trim());
@@ -31,12 +35,67 @@ test("fade puts damage first", () => {
   assert.equal(b.turnMinute, 35);
   assert.equal(b.mode, "ahead"); // gamePlan's damage-first order, defensive answers last
   assert.equal(b.planLine, PLAN_LINE.fade);
-  assert.deepEqual(split(b.corePath).slice(0, 3), ["Dusk and Dawn", "Navori Flickerblade", "Spirit Visage"]);
+  assert.deepEqual(split(b.corePath).filter((n) => !isBoots(n)), ["Dusk and Dawn", "Navori Flickerblade", "Spirit Visage"]);
 });
-test("an item that leads two slots is bought once, and the second slot gives its next pick", () => {
-  const data = { ...DATA, pairs: { "Volibear|Top|Fiora": pair([[3087, 2510], [3087, 6675], [6675, 3065]], "fade", 35) } };
-  const b = laneTeamBuild(args(VOLI, FIORA, { data }));
-  assert.deepEqual(split(b.corePath).filter((n) => !isBoots(n)).slice(0, 3), ["Statikk Shiv", "Navori Flickerblade", "Spirit Visage"]);
+test("the whole build follows the matchup: boots, start, spells, skills and items 4 and 5", () => {
+  const b = laneTeamBuild(args(VOLI, FIORA));
+  assert.deepEqual(split(b.corePath), ["Dusk and Dawn", "Ionian Boots of Lucidity", "Navori Flickerblade", "Spirit Visage"]);
+  assert.deepEqual(b.flexItems, ["Dead Man's Plate", "Sterak's Gage"]);
+  assert.deepEqual(b.spells, ["Flash", "Ghost"]);
+  assert.deepEqual(b.skillOrder, ["W", "Q", "E"]);
+  assert.equal(b.skillSequence.join(""), "WQEWWRWQWQRQQEEREE");
+  assert.deepEqual(b.start, ["Long Sword", "Refillable Potion"]);
+  const exp = buildExport(VOLI, "Top", "SKIRMISHER", b, b.runes, null, FIORA, { mode: b.mode });
+  const start = exp.itemSet.blocks.find((x) => x.type === "Start vs Fiora");
+  assert.deepEqual(start.items.map((i) => i.id).slice(0, 2), ["1036", "2031"]);
+  const bought = exp.notes.plan.phases.flatMap((x) => x.items.map((i) => i.name));
+  assert.deepEqual(bought, ["Dusk and Dawn", "Ionian Boots of Lucidity", "Navori Flickerblade", "Spirit Visage", "Dead Man's Plate", "Sterak's Gage"],
+    "the matchup's own order, with no generic lane swaps");
+});
+test("a part the data does not cover keeps the champion's own", () => {
+  const b = laneTeamBuild(args(VOLI, C("Garen")));
+  assert.equal(b.spells, undefined);
+  assert.equal(b.skillOrder, undefined);
+  assert.equal(b.skillSequence, undefined);
+  assert.equal(b.start, null);
+  assert.equal(new Set([...split(b.corePath), ...b.flexItems].filter((n) => !isBoots(n))).size, 5, "filled up to five items");
+  assert.ok(planOf(VOLI, b, C("Garen"), []).some((i) => isBoots(i.name)), "the champion's usual boots");
+});
+test("an order without a sequence derives one, never the role's pinned one", () => {
+  const data = { ...DATA, pairs: { "Pantheon|Top|Fiora": pair([6333, 3071, 3053], null, null, { skill: "WQE|" }) } };
+  const b = laneTeamBuild(args(C("Pantheon"), FIORA, { data }));
+  assert.equal(b.skillSequence.length, 18);
+  assert.equal(b.skillSequence.filter((k) => k === "W").length, 5);
+  assert.ok(b.skillSequence.indexOf("W") === 0, "W first");
+});
+const planOf = (champ, b, foe, enemies, role = "Top") => buildExport(champ, role, "SKIRMISHER", b, b.runes, null, foe, { mode: b.mode, enemies })
+  .notes.plan.phases.flatMap((x) => x.items);
+test("the team's answers take items 4 and 5, never items 1 to 3", () => {
+  const b = laneTeamBuild(args(VOLI, FIORA, { enemies: ["Fiora", "Soraka", "Zed"] }));
+  const items = planOf(VOLI, b, FIORA, ["Fiora", "Soraka", "Zed"]);
+  const names = items.map((i) => i.name);
+  for (const n of ["Dusk and Dawn", "Navori Flickerblade", "Spirit Visage"]) assert.ok(names.includes(n), n);
+  assert.ok(items.some((i) => i.tag === "team"), names.join(", "));
+  assert.ok(names.filter((n) => !/Calling|Orb|Vest/.test(n)).length <= 7);
+});
+test("nothing in the build clashes, whatever the team", async () => {
+  const { itemsClash } = await import("../../src/data/itemGroups.js");
+  const data = { ...DATA, pairs: { "Jinx|Bot|Caitlyn": pair([6672, 3087, 3036, 3139, 3153], "even", null) } };
+  const jinx = C("Jinx"), cait = C("Caitlyn"), enemies = ["Caitlyn", "Soraka", "DrMundo", "Ornn", "Zed"];
+  const b = laneTeamBuild({ ...args(jinx, cait, { data, enemies }), role: "Bot" });
+  const names = planOf(jinx, b, cait, enemies, "Bot").map((i) => i.name);
+  for (const x of names) for (const y of names) assert.ok(!itemsClash(x, y), `${x} + ${y}`);
+  assert.ok(names.includes("Lord Dominik's Regards"));
+});
+test("junglers take the data's pet, supports its quest item and start", () => {
+  const data = { ...DATA, pairs: { "Volibear|Jungle|LeeSin": pair([2510, 6675, 3065], null, null, { start: "1102_2003" }),
+    "Leona|Support|Nautilus": pair([3190, 3109, 3050], null, null, { start: "3865_2003_2003", quest: 3869 }) } };
+  const j = laneTeamBuild({ ...args(VOLI, C("LeeSin"), { data }), role: "Jungle" });
+  assert.equal(j.pet, "Gustwalker Hatchling");
+  const leona = C("Leona"), naut = C("Nautilus");
+  const s = laneTeamBuild({ ...args(leona, naut, { data }), role: "Support" });
+  const exp = buildExport(leona, "Support", "VANGUARD", s, s.runes, null, naut, { mode: s.mode });
+  assert.equal(exp.itemSet.blocks.find((x) => x.type === "Support item").items[0].id, "3869");
 });
 test("outscale puts lane answers first", () => {
   const b = laneTeamBuild(args(KAYLE, IRELIA, { mode: "ahead" }));

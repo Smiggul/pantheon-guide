@@ -13,3 +13,15 @@ export function corePathFor(build, mode) {
   if (!build) return "";
   return (mode === "ahead" && build.corePathAhead) || build.corePath || "";
 }
+
+/**
+ * The role block with a selected alternate merged in, as gamePlan and buildItemSet read it.
+ * corePathAhead is reset too: the role's Ahead build must never replace an alternate's.
+ * flexItems, start, supportItem and fromMatchup are the FRGE-Optimal build's (laneTeamBuild.js).
+ */
+export function withAlt(base, alt) {
+  if (!alt) return base;
+  return { ...base, corePath: alt.corePath, corePathAhead: alt.corePathAhead,
+    sideItems: alt.sideItems || base?.sideItems, pet: alt.pet || base?.pet,
+    flexItems: alt.flexItems, start: alt.start, supportItem: alt.supportItem, fromMatchup: !!alt.fromMatchup };
+}

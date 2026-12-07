@@ -18,3 +18,22 @@ export function selectPairs(enemy, ddByKey, selfDd) {
   }
   return out;
 }
+
+export const MIN_ALL_TIERS = 1500;
+
+/**
+ * Opponents for the full matchup build: everyone met in the same lane MIN_ALL_TIERS+ times
+ * over all tiers, plus any the Emerald+ rule above picks. pagesByTier: tier -> role page
+ * extract ({enemy: [[championKey, games], ...]}) or null. Most played first.
+ */
+export function sameLanePairs(pagesByTier, ddByKey, selfDd, { minGames = MIN_ALL_TIERS } = {}) {
+  const games = {};
+  for (const p of Object.values(pagesByTier || {})) {
+    for (const [cid, n] of p?.enemy || []) {
+      const dd = ddByKey[cid];
+      if (dd && dd !== selfDd) games[dd] = (games[dd] || 0) + n;
+    }
+  }
+  const keep = new Set(selectPairs(pagesByTier?.emerald_plus?.enemy, ddByKey, selfDd));
+  return Object.entries(games).filter(([dd, n]) => n >= minGames || keep.has(dd)).sort((a, b) => b[1] - a[1]).map(([dd]) => dd);
+}
