@@ -16,6 +16,14 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+### Changed
+- **FRGE-Optimal is now the whole matchup build:** runes, stat mods, skill order, summoner spells, start, boots and five items for your champion against that opponent, at your rank. Same lane, in all five roles.
+- **Champ select imports it.** Once your lane opponent is known, FRGE-Optimal is selected and sent to the client, with items for their team on top.
+- **Pick the opponent beside your champion.** The build changes with it.
+
+### Removed
+- "vs" in the top search.
+
 ## [0.23.8.1] — 2026-12-07
 
 ### Added
