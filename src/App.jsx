@@ -2849,7 +2849,7 @@ useEffect(() => {
           <>
             {foeFace(vsChamp)}
             <span>{vsChamp ? `vs ${vsChamp.display}` : inChampSelect ? (csEnemiesLocked ? "Pick your opponent" : "Waiting for picks") : "Choose opponent"}</span>
-            {vsClass && <span style={{ color:T.muted }}>{clsLabel(vsClass)}</span>}
+            {vsClass && L !== "docked" && <span style={{ color:T.muted }}>{clsLabel(vsClass)}</span>}
           </>
         );
         // The likely lane opponents first (champions who play this role); a
@@ -3001,6 +3001,8 @@ useEffect(() => {
               <div style={{ display:"flex", alignItems:"center", gap:"14px", flexWrap:"wrap", minWidth:0,
                 ...(wideL ? { marginLeft:"auto" } : { order:1, flexBasis:"100%" }) }}>
                 {!wideL && vsSlot}
+                {/* docked, the build row is full: the verdict sits with the opponent */}
+                {L === "docked" && !showCounters && <VerdictChip verdict={verdict?.verdict} turnMinute={verdict?.turnMinute} />}
                 <div style={L === "docked" ? { marginLeft:"auto" } : undefined}>
                   <Seg label="Game state" value={mode} onPick={setMode} colours={colours} disabled={buildLocked}
                     title={buildLocked ? "Clear the Build Forge set to switch game state" : undefined}
@@ -3035,8 +3037,10 @@ useEffect(() => {
                     onPick={(k) => setAltBuildIdx(Number(k))} />
                   <MoreBuilds key={`${champ.id}|${currentRole}`} groups={buildOpts.groups} value={String(buildIdx)} colours={colours}
                     onPick={(k) => setAltBuildIdx(Number(k))} />
-                  <VerdictChip verdict={verdict?.verdict} turnMinute={verdict?.turnMinute}
-                    line={activeAlt?.tag === "laneTeam" ? activeAlt.planLine : null} />
+                  {L !== "docked" && (
+                    <VerdictChip verdict={verdict?.verdict} turnMinute={verdict?.turnMinute}
+                      line={activeAlt?.tag === "laneTeam" ? activeAlt.planLine : null} />
+                  )}
                 </>)}
               </div>
             )}

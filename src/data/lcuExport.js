@@ -11,6 +11,7 @@ import { gamePlan, bootsTimingOf } from "./gamePlan.js";
 import { corePathFor, withAlt } from "./corePath.js";
 import { classOf } from "./champClasses.js";
 import { petFor } from "./junglePets.js";
+import { itemsClash } from "./itemGroups.js";
 import { MATCHUP_STARTS, START_SETS } from "./matchupStarts.js";
 
 // item name -> canonical id (case-insensitive; unknown -> null)
@@ -456,6 +457,9 @@ export function buildItemSet(champDd, roleName, enemyClass, roleData, customItem
   const planBoots = (plan?.phases || []).flatMap((p) => p.items).find((e) => e.tag === "boots")?.name || boots;
   const otherBoots = [timing.data?.pair, "Plated Steelcaps", "Mercury's Treads"]
     .filter((n, i, a) => n && n !== planBoots && a.indexOf(n) === i).slice(0, 2);
+  // A matchup build's Situational list leaves out what cannot be owned with its items.
+  const planned = roleData.fromMatchup ? (plan?.phases || []).flatMap((p) => p.items.map((e) => e.name)) : [];
+  const fits = (n) => !planned.some((p) => itemsClash(p, n));
   const SITUATIONAL_MAX = 5;   // its order already puts the plan's spill-over first
   const blocks = onceEach([
     ...startBlocks,
@@ -467,7 +471,7 @@ export function buildItemSet(champDd, roleName, enemyClass, roleData, customItem
       : [firstBack, prof.filler, prof.greedy, t1Boots, "Control Ward"]),
     ...phaseBlocks,
     ...(timing.none && !boots ? [] : [itemBlock("Other boots", otherBoots)]),
-    itemBlock("Situational", [...(plan?.extra || []), ...classList, ...situational]),
+    itemBlock("Situational", [...(plan?.extra || []), ...classList, ...situational].filter(fits)),
     itemBlock("Vision", ["Control Ward", "Stealth Ward", "Farsight Alteration", "Oracle Lens"]),
   ]).map((b) => (b.type === "Situational" ? { ...b, items: b.items.slice(0, SITUATIONAL_MAX) } : b));
 

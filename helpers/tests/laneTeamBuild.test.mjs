@@ -96,6 +96,19 @@ test("behind, only armor or magic resist comes before item 3 (no third-item Guar
   const ga = names.indexOf("Guardian Angel"), third = names.indexOf("Blade of The Ruined King");
   assert.ok(ga > third, names.join(", "));
 });
+test("Situational offers nothing the build rules out", async () => {
+  const { itemsClash } = await import("../../src/data/itemGroups.js");
+  const data = { ...DATA, pairs: { "Pantheon|Top|Teemo": pair([3071, 6333, 3053, 3742, 3153], null, null) } };
+  const b = laneTeamBuild(args({ ...C("Pantheon") }, C("Teemo"), { data }));
+  b.sideItems = ["Serylda's Grudge", "Edge of Night"];
+  const exp = buildExport(C("Pantheon"), "Top", "SPECIALIST", b, b.runes, null, C("Teemo"), { mode: b.mode });
+  const { ITEM_IDS } = await import("../../src/data/lcuData.js");
+  const nameOf = Object.fromEntries(Object.entries(ITEM_IDS).map(([n, id]) => [id, n]));
+  const side = exp.itemSet.blocks.find((x) => x.type === "Situational").items.map((i) => nameOf[i.id]);
+  assert.ok(side.includes("edge of night"));
+  assert.ok(!side.includes("serylda's grudge"), side.join(", "));
+  assert.equal(itemsClash("Serylda's Grudge", "Black Cleaver"), true);
+});
 test("junglers take the data's pet, supports its quest item and start", () => {
   const data = { ...DATA, pairs: { "Volibear|Jungle|LeeSin": pair([2510, 6675, 3065], null, null, { start: "1102_2003" }),
     "Leona|Support|Nautilus": pair([3190, 3109, 3050], null, null, { start: "3865_2003_2003", quest: 3869 }) } };
