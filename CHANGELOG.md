@@ -16,6 +16,8 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+## [0.23.8.1] — 2026-12-07
+
 ### Added
 - **Search for a matchup.** Search your champion for its build, then search the opponent and press "vs" (or Shift+Enter) for the build against them. "darius vs trynda" works in one go.
 - **Counters tab.** Next to the build: who is best to play against, who is hardest, the best bans, and every lane matchup, with win rates at your own rank. Click a champion to open that matchup's build.
