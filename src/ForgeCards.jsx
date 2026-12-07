@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { inGame as T } from "./theme.js";
 import { itemWhen } from "./data/itemWhen.js";
 import { LANE, TEAM, card, h2, sub, head, textBtn } from "./forgeStyle.js";
@@ -55,6 +55,95 @@ export function Seg({ items, value, onPick, label, colours, disabled = false, ti
         );
       })}
     </div>
+  );
+}
+
+// ── "More builds": the alternates, grouped, behind one pill ─────────────────
+// groups: [{label, items:[{key, label, title?}]}] (src/data/buildOptions.js). A selected
+// alternate shows its name in place of "More builds". Keyboard: Enter, Space or the down
+// arrow opens; arrows, Home and End move; Enter or Space picks; Escape or Tab closes.
+// Give it a key per champion and role: champ select can swap the list while it is open.
+export function MoreBuilds({ groups, value, onPick, colours }) {
+  const [open, setOpen] = useState(false);
+  const [focus, setFocus] = useState(0);
+  const wrap = useRef(null), btn = useRef(null), opts = useRef([]);
+  const flat = groups.flatMap((g) => g.items);
+  const chosen = flat.find((it) => it.key === value) || null;
+  useEffect(() => {
+    if (!open) return;
+    const away = (e) => { if (wrap.current && !wrap.current.contains(e.target)) setOpen(false); };
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [open]);
+  useEffect(() => { if (open) opts.current[focus]?.focus(); }, [open, focus]);
+  if (!flat.length) return null;
+  const show = () => { setFocus(Math.max(0, flat.indexOf(chosen))); setOpen(true); };
+  const close = (refocus) => { setOpen(false); if (refocus) btn.current?.focus(); };
+  const pick = (it) => { close(true); if (it.key !== value) onPick(it.key); };
+  const onBtnKey = (e) => {
+    if (["Enter", " ", "ArrowDown"].includes(e.key)) { e.preventDefault(); show(); }
+  };
+  const onListKey = (e) => {
+    const n = flat.length;
+    if (e.key === "ArrowDown") { e.preventDefault(); setFocus((f) => (f + 1) % n); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setFocus((f) => (f - 1 + n) % n); }
+    else if (e.key === "Home") { e.preventDefault(); setFocus(0); }
+    else if (e.key === "End") { e.preventDefault(); setFocus(n - 1); }
+    else if (e.key === "Escape") { e.preventDefault(); close(true); }
+    else if (e.key === "Tab") close(false);
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(flat[focus]); }
+  };
+  return (
+    <div ref={wrap} style={{ position: "relative", flex: "none" }}>
+      <button ref={btn} type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={chosen ? `More builds: ${chosen.label}` : "More builds"} onClick={() => (open ? close(false) : show())}
+        onKeyDown={onBtnKey} title={chosen?.title}
+        style={{ display: "inline-flex", alignItems: "center", gap: "6px", border: 0, borderRadius: "999px",
+          background: chosen ? colours.active : T.surface, color: chosen ? T.text : T.muted,
+          font: `500 13px/20px ${T.font}`, padding: "9px 14px", whiteSpace: "nowrap", cursor: "pointer",
+          transition: "background-color .15s ease, color .15s ease" }}>
+        {chosen ? chosen.label : "More builds"}
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .15s ease" }}>
+          <path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div role="listbox" aria-label="More builds" onKeyDown={onListKey}
+          style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, zIndex: 40, minWidth: "100%", maxHeight: "320px",
+            overflowY: "auto", background: T.raised, borderRadius: "12px", padding: "6px", boxShadow: "0 10px 30px rgba(0,0,0,.45)" }}>
+          {groups.map((g) => (
+            <div key={g.label} role="group" aria-label={g.label}>
+              <div aria-hidden="true" style={{ color: T.faint, fontSize: "12px", padding: "6px 10px 2px" }}>{g.label}</div>
+              {g.items.map((it) => {
+                const k = flat.indexOf(it), on = it.key === value;
+                return (
+                  <div key={it.key} ref={(el) => { opts.current[k] = el; }} role="option" aria-selected={on} tabIndex={k === focus ? 0 : -1}
+                    title={it.title} onClick={() => pick(it)} onMouseEnter={() => setFocus(k)}
+                    style={{ padding: "8px 10px", borderRadius: "8px", cursor: "pointer", whiteSpace: "nowrap", outline: "none",
+                      font: `500 13px/20px ${T.font}`, color: on ? T.text : T.muted,
+                      background: k === focus ? T.active : "transparent", boxShadow: k === focus ? `inset 0 0 0 1px ${colours.active}` : "none" }}>
+                    {it.label}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── who outscales whom in this lane ─────────────────────────────────────────
+const VERDICT_TEXT = { outscale: "You outscale", fade: "They outscale", even: "Even" };
+export function VerdictChip({ verdict, turnMinute, line }) {
+  if (!VERDICT_TEXT[verdict]) return null;
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", flex: "none", whiteSpace: "nowrap" }}>
+      <span style={{ background: T.surface, color: T.text, borderRadius: "999px", padding: "6px 12px", font: `500 13px/20px ${T.font}` }}>
+        {VERDICT_TEXT[verdict]}{turnMinute && verdict !== "even" ? ` from ${turnMinute} min` : ""}
+      </span>
+      {line && <span style={{ color: T.muted, fontSize: "13px" }}>{line}</span>}
+    </span>
   );
 }
 

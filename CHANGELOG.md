@@ -16,6 +16,19 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+### Added
+- **Runes follow your lane matchup.** Once your lane opponent is known, the main build's rune page comes from what wins in that exact matchup at your own rank (Iron-Silver, Gold-Platinum or Emerald+, read from the League client). Your curated pages and alternates keep their own runes.
+- **"FRGE-Optimal" build.** A second build tab, once your lane opponent is known: matchup items and runes, ordered by who outscales whom, with answers to the enemy team.
+- **Who outscales whom.** A chip next to the build tabs: "You outscale", "They outscale" or "Even", with the minute it turns.
+
+### Changed
+- **Build tabs are tidier.** Alternates moved into a "More builds" menu, grouped Alt / Off-meta / Meme.
+- **12 alternates removed** that only reordered the main build's items or that almost nobody plays (Sett Top Hail of Blades, Volibear Top Full Tank, Jinx Phantom Dancer kite, Lee Sin Sundered Sky, Garen Youmuu's lethality, Naafiri lethality burst, Jhin Collector, Talon Axiom Arcanist, Vex Stormsurge, Bel'Veth Guinsoo's, Anivia Malignance, Illaoi Sterak's second).
+- **Tier list updated for patch 26.23.** All three brackets now come from live win and pick rates. Overall: Garen and Singed are OP top, Sion and Wukong OP in the jungle, Ekko and Fizz OP mid, Kog'Maw OP bot, Taric and Leona OP support. Low Elo now reflects Iron to Silver games.
+
+### Security
+- Updated Electron to 43.9.1 and the update checker's file reader.
+
 ## [0.23.6.1] — 2026-11-30
 
 ### Added

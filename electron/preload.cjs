@@ -27,6 +27,8 @@ contextBridge.exposeInMainWorld("frge", {
   hoverBan: (arg) => ipcRenderer.invoke("frge:hover-ban", arg),
 
   // Launch-on-startup (minimised to tray) — read/write the OS login item.
+  // { solo, flex, lastSeason } ranked tiers, or null without the client.
+  getRank: () => ipcRenderer.invoke("frge:get-rank"),
   getStartup: () => ipcRenderer.invoke("frge:get-startup"),
   setStartup: (enabled) => ipcRenderer.invoke("frge:set-startup", enabled),
 

@@ -30,16 +30,6 @@ export default {
   color:"#2a2a3e", glow:"#8a90c0",
   lanes:["Mid","Jungle"],
   altBuilds:{
-    Jungle:[{
-      label:"Axiom Arc ult reset", tag:"alt",
-      corePath:"Umbral Glaive  ›  Boots of Swiftness  ›  Voltaic Cyclosword  ›  Axiom Arc",
-      // Research: The previous main build, now a minority line: in only 2-3% of three- and four-item Talon jungle games on
-      //   lolalytics, but a point or more ahead of the standard core at the same item count, on about 1,500 games,
-      //   so a lean, not proof.
-      coreNote:"Voltaic Cyclosword second and Axiom Arc third in place of Bastionbreaker, trading Bastionbreaker's true-damage burst for a Shadow Assault that comes back after every takedown. Few players run it, but it has finished a point or more ahead of the standard core. Take it when the game will be decided by teamfights your ult opens, rather than by solo picks.",
-      runes:{...TALON_JGL_DEFAULT_RUNES},
-      sideItems:["Bastionbreaker","Edge of Night","Lord Dominik's Regards","Serylda's Grudge","Guardian Angel","Youmuu's Ghostblade"],
-    }],
   },
   roles:{
     Mid:{

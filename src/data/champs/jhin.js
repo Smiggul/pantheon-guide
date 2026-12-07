@@ -19,15 +19,6 @@ export default {
   color:"#7a1a2a", glow:"#e8c060",
   lanes:["Bot"],
   altBuilds:{
-    Bot:[{
-      label:"Collector execute", tag:"alt",
-      corePath:"Hubris  ›  The Collector  ›  Infinity Edge  ›  Rapid Firecannon",
-      // Research: Hubris > The Collector was the main build until 16.23: 16% of first-two pairs and 49.8% WR over 6,520
-      //   3-item games, vs Hubris > Phantom Dancer 28% and 53.6% over 14,823 (lolalytics 16.23 Emerald+, 2026-11-23).
-      coreNote:"The Collector second executes champions below 5% health, exactly where the fourth shot leaves them, and pays 25 bonus gold per kill. It does more damage than Phantom Dancer when nobody can reach you; take it when their team has no dive.",
-      runes:{...JHIN_BOT_DEFAULT_RUNES},
-      sideItems:["Boots of Swiftness","Phantom Dancer","Lord Dominik's Regards","Guardian Angel","Mercury's Treads","Bloodthirster"],
-    }],
   },
   roles:{
     Bot:{

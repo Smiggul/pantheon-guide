@@ -20,16 +20,6 @@ export default {
   color:"#4a2a4a", glow:"#d080d0",
   lanes:["Jungle"],
   altBuilds:{
-    Jungle:[{
-      label:"Guinsoo's on-hit", tag:"alt",
-      corePath:"Kraken Slayer  ›  Plated Steelcaps  ›  Guinsoo's Rageblade  ›  Terminus",
-      // Research: The second most common Bel'Veth core, about one three-item game in eight on lolalytics. Trails the
-      //   Ruined King line by about two points at three items and draws level at four. Most players who build it
-      //   still take Plated Steelcaps. Lethal Tempo is the most common Bel'Veth keystone overall.
-      coreNote:"Kraken Slayer into Guinsoo's Rageblade and Terminus. Guinsoo's multiplies your on-hit procs and Terminus keeps stacking resistances and penetration as the fight drags on, so it is built for long brawls into bruisers and tanks. It is not stronger than the Ruined King line: it trails until four items, so treat it as a matchup choice. Take Plated Steelcaps, not Berserker's Greaves; Lethal Tempo suits the attack-speed stacking.",
-      runes:{ keystone:"Lethal Tempo", primary:"Precision", primaryRunes:["Triumph","Legend: Alacrity","Coup de Grace"], secondary:"Inspiration", secondaryRunes:["Cash Back","Triple Tonic"], shards:["Adaptive Force","Adaptive Force","Health (scaling)"], reason:"Lethal Tempo is the most common Bel'Veth keystone and ramps the attack speed this on-hit line multiplies. Triumph and Legend: Alacrity keep the ramp going through the takedown resets her R chains into, Coup de Grace finishes what the dash barrage starts, and Cash Back plus Triple Tonic is the Inspiration pair most Bel'Veth players take for early gold and stats. This is the most common Lethal Tempo page on lolalytics." },
-      sideItems:["Blade of The Ruined King","Death's Dance","Wit's End","Guardian Angel","Mercury's Treads"],
-    }],
   },
   roles:{
     Jungle:{

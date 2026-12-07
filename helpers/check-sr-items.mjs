@@ -81,6 +81,13 @@ START_SETS.forEach((set, i) => {
   for (const n of set) note(Array.isArray(n) ? n[0] : n, `start set ${i} (${at})`);
 });
 
+// The matchup data's items (gen:matchups) reach the "FRGE-Optimal" build's item set.
+const matchupFile = path.join(ROOT, "public", "data", "matchup-data.json");
+if (fs.existsSync(matchupFile)) {
+  const { itemNames } = JSON.parse(fs.readFileSync(matchupFile, "utf8"));
+  for (const [id, n] of Object.entries(itemNames || {})) note(n, `matchup data item ${id}`);
+}
+
 // The client export resolves names through lcuData's ITEM_IDS, which
 // gen-lcu-data only fills with names the roster used WHEN IT LAST RAN. A newly
 // recommended item (Yun Tal Wildarrows, on 26.20) passes every other check and

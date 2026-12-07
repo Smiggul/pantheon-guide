@@ -19,16 +19,6 @@ export default {
   color:"#e056a0", glow:"#ff69c9",
   lanes:["Bot"],
   altBuilds:{
-    Bot:[{
-      label:"Phantom Dancer kite", tag:"alt",
-      corePath:"Hexoptics C44  ›  Phantom Dancer  ›  Infinity Edge  ›  Lord Dominik's Regards",
-      // Research: Her previous main build. The minority line on 26.20: Hexoptics C44 into Phantom Dancer into Infinity
-      //   Edge is about 5% of OP.GG Emerald+ Jinx cores (61.1% over ~14k games) against Hurricane's 42%, and its
-      //   higher completed-core win rate carries the same survivorship bias as every three-item figure.
-      coreNote:"For one situation: a dive-heavy enemy team with no real front line. Phantom Dancer second trades Runaan's Hurricane's cleave for more attack speed, movement speed and Ghosting, so you can kite assassins and divers instead of shredding tanks you are not facing. Its win rate looks higher, but that is not proof it is better: take Hurricane by default, and Phantom Dancer when Hurricane's bolts would have nothing worth hitting.",
-      runes:{...JINX_BOT_DEFAULT_RUNES},
-      sideItems:["Berserker's Greaves","Runaan's Hurricane","Bloodthirster","Guardian Angel","Mercury's Treads","Mortal Reminder"],
-    }],
   },
   roles:{
     Bot:{

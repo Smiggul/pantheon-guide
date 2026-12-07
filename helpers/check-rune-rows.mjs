@@ -21,76 +21,14 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// Pull the RUNE_TREES object literal out of App.jsx by brace-matching from its
-// declaration, then turn it into JSON and parse it. It is pure data (strings,
-// arrays, nested objects), so nothing is ever evaluated as code.
-function loadRuneTrees() {
-  const src = fs.readFileSync(path.join(ROOT, "src", "App.jsx"), "utf8");
-  const start = src.indexOf("const RUNE_TREES");
-  if (start === -1) throw new Error("RUNE_TREES not found in src/App.jsx");
-  const open = src.indexOf("{", start);
-  let depth = 0, i = open;
-  for (; i < src.length; i++) {
-    if (src[i] === "{") depth++;
-    else if (src[i] === "}" && --depth === 0) break;
-  }
-  const json = src.slice(open, i + 1)
-    .replace(/\/\/[^\n]*/g, "")                      // line comments
-    .replace(/([{,\s])([A-Za-z_]\w*)\s*:/g, '$1"$2":') // bare keys -> "keys" (rune names sit inside quotes, so their colons are untouched)
-    .replace(/,(\s*[}\]])/g, "$1");                  // trailing commas
-  return JSON.parse(json);
-}
+// RUNE_TREES comes straight out of App.jsx and the row rules live in
+// helpers/matchup/rune-legality.mjs, shared with the matchup data generator.
+import { loadRuneTrees, pageProblems } from "./matchup/rune-legality.mjs";
 
-const TREES = loadRuneTrees();
+const TREES = loadRuneTrees(ROOT);
 const { CHAMPS } = await import(pathToFileURL(path.join(ROOT, "src", "data", "champs", "index.js")).href);
-
-// Riot's stat shard rows (offense, flex, defense), names as SHARD_IDS spells them.
-const SHARD_ROWS = [
-  ["Adaptive Force", "Attack Speed", "Ability Haste"],
-  ["Adaptive Force", "Move Speed", "Health (scaling)"],
-  ["Health", "Tenacity", "Health (scaling)"],
-];
-
-const rowOf = (tree, rune) => (TREES[tree]?.rows || []).findIndex((r) => r.includes(rune));
 const problems = [];
-
-function check(where, r) {
-  if (!r) return;
-  for (const [tree, runes, label] of [
-    [r.primary, r.primaryRunes || [], "primary"],
-    [r.secondary, r.secondaryRunes || [], "secondary"],
-  ]) {
-    if (!TREES[tree]) { problems.push(`${where}: unknown ${label} tree "${tree}"`); continue; }
-    const rows = runes.map((x) => rowOf(tree, x));
-    runes.forEach((x, k) => {
-      if (rows[k] === -1) problems.push(`${where}: "${x}" is not a ${tree} rune`);
-    });
-    const dup = rows.filter((v, k) => v >= 0 && rows.indexOf(v) !== k);
-    if (dup.length) {
-      problems.push(`${where}: ${label} ${tree} takes two runes from one row ` +
-        `(${runes.join(" / ")} -> rows ${rows.join(",")})`);
-    }
-  }
-  // Stat shards: one per row, and only what Riot's row offers. The client
-  // export maps shards by name alone (SHARD_IDS in lcuData.js), so a shard in
-  // the wrong row imports as something else (Volibear's flat Health in the flex
-  // row, found by the owner on 2026-11-01). Armor and Magic Resist were removed
-  // from the shard rows by Riot.
-  if (r.shards) {
-    if (r.shards.length !== 3) problems.push(`${where}: ${r.shards.length} stat shards, not 3`);
-    r.shards.forEach((s, k) => {
-      if (SHARD_ROWS[k] && !SHARD_ROWS[k].includes(s)) {
-        problems.push(`${where}: shard row ${k + 1} cannot take "${s}" (only ${SHARD_ROWS[k].join(", ")})`);
-      }
-    });
-  }
-  if (r.primary && r.primary === r.secondary) {
-    problems.push(`${where}: primary and secondary are both ${r.primary}`);
-  }
-  if (r.keystone && TREES[r.primary] && !TREES[r.primary].keystones.includes(r.keystone)) {
-    problems.push(`${where}: keystone "${r.keystone}" is not in ${r.primary}`);
-  }
-}
+const check = (where, r, opts) => { for (const p of pageProblems(r, TREES, opts)) problems.push(`${where}: ${p}`); };
 
 let pages = 0;
 for (const c of CHAMPS) {
@@ -116,6 +54,20 @@ for (const c of CHAMPS) {
   }
   for (const [role, alts] of Object.entries(c.altBuilds || {})) {
     for (const a of alts) { pages++; check(`${c.dd} ${role} alt "${a.label}"`, a.runes); }
+  }
+}
+
+// Matchup data pages (public/data/matchup-data.json, gen:matchups): every pair's page in
+// every bracket must be complete and legal. A bracket stored as a name is a reference.
+const dataFile = path.join(ROOT, "public", "data", "matchup-data.json");
+if (fs.existsSync(dataFile)) {
+  const { pairs } = JSON.parse(fs.readFileSync(dataFile, "utf8"));
+  for (const [key, d] of Object.entries(pairs || {})) {
+    for (const [b, page] of Object.entries(d.runes || {})) {
+      if (!page || typeof page === "string") continue;
+      pages++;
+      check(`matchup ${key} ${b}`, page, { strict: true });
+    }
   }
 }
 

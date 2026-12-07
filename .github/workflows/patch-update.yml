@@ -115,6 +115,25 @@ jobs:
           fi
           cat gen-abilities.txt
 
+      # The tier list (public/tiers.json, which the app fetches live from
+      # frge-gg). It reads OP.GG and lolalytics pages, which are unofficial, so
+      # a failure (blocked, page changed) keeps the previous list and says so
+      # in the PR instead of failing the update. On patch day the sites may
+      # still serve the previous patch; the script labels the list with the
+      # patch the data is from and prints a note when that differs.
+      - name: Regenerate the tier list
+        if: steps.check.outputs.outdated == 'true'
+        run: |
+          if node helpers/gen-tiers.mjs > gen-tiers.txt 2>&1; then
+            printf '\n---\n\n### Tier list regenerated\n\n```\n' >> patch-report.md
+            sed '/^No OP.GG data/,$d' gen-tiers.txt >> patch-report.md
+          else
+            printf '\n---\n\n### Tier list not regenerated\n\n`public/tiers.json` still holds the previous list. Run `npm run gen:tiers` by hand.\n\n```\n' >> patch-report.md
+            cat gen-tiers.txt >> patch-report.md
+          fi
+          printf '```\n' >> patch-report.md
+          cat gen-tiers.txt
+
       # A removed or Arena-only item still has a NAME in Data Dragon, so the diff
       # and the build both pass it. This asks Riot's own map flags instead, and
       # reports into the PR rather than failing: the PR is where a human fixes it.

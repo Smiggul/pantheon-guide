@@ -519,7 +519,8 @@ export function buildExport(champ, roleName, enemyClass, altBuild = null, runesO
       ? altBuild.runes
       : (data[enemyClass]?.runes || data[Object.keys(data)[0]]?.runes || {}));
   const label = altBuild ? `${champ.display} ${altBuild.label}` : `${champ.display} ${roleName}`;
-  const rune = buildRunePayload(runes, `FRGE ${label}`);
+  // The matchup build's page is "FRGE-Optimal <champion>" (owner, 2026-12-01).
+  const rune = buildRunePayload(runes, altBuild?.tag === "laneTeam" ? `FRGE-Optimal ${champ.display}` : `FRGE ${label}`);
   // notes are for the app; the client gets the item set without them. (The
   // role's bans used to ride along for the start rules; the start data replaced
   // those on 2026-10-22, so nothing in the item set reads them.)

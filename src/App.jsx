@@ -31,8 +31,12 @@ import { skinThemeOf } from "./data/skinThemes.js";
 import { randomSkinNum } from "./data/champSkins.js";
 import { samplePaletteFromUrl } from "./data/samplePalette.js";
 import { inGame as T } from "./theme.js";
-import { Seg, ItemSetCard, SituationalCard, SkillsCard, RunesCard, Finding, EnemyChip } from "./ForgeCards.jsx";
+import { Seg, ItemSetCard, SituationalCard, SkillsCard, RunesCard, Finding, EnemyChip, MoreBuilds, VerdictChip } from "./ForgeCards.jsx";
 import { champColours, layoutOf, LANE, card as cardStyle, h2 as h2Style, head as headStyle, textBtn } from "./forgeStyle.js";
+import { loadMatchupData, dynamicRunesFor, matchupFor, runeResetKey } from "./data/matchupData.js";
+import { laneTeamBuild, liveEnemies as liveEnemyDds } from "./data/laneTeamBuild.js";
+import { buildOptions, LANE_TEAM_KEY } from "./data/buildOptions.js";
+import { bracketForTiers, clientUp, readRank } from "./data/rankBracket.js";
 
 // ── Live champ-select lookup maps (LCU numeric championId ↔ app champ) ────────
 const KEY_TO_DD = {};            // riot numeric key -> DDragon id
@@ -517,6 +521,19 @@ export default function App() {
   // recommendation below is computed before that state exists.
   const [matchupFoe,   setMatchupFoe]   = useState(null);
   const foeChamp = matchupFoe ? CHAMPS.find((c) => c.display === matchupFoe) || null : null;
+  // Matchup data (public/data/matchup-data.json, loaded once; null = today's static pages)
+  // and the player's rank bracket from the League client (high without it).
+  const [matchupData, setMatchupData] = useState(null);
+  // The enemy team's locked picks (DDragon ids) for the game plan in the export
+  // (a ref, read by the auto-import) and the FRGE-Optimal build (state, read in
+  // render); both refreshed on every champ-select update below.
+  const enemiesRef = useRef([]);
+  const [csEnemyDds, setCsEnemyDds] = useState([]);
+  // Declared up here because the FRGE-Optimal build below reads them.
+  const [csState, setCsState]   = useState(null);   // last session summary from main
+  const [csFrozen, setCsFrozen] = useState(null);   // last locked matchup, kept on screen in-game
+  const [rankBracket, setRankBracket] = useState("high");
+  useEffect(() => { let live = true; loadMatchupData().then((d) => { if (live) setMatchupData(d); }); return () => { live = false; }; }, []);
   const openClass = (foeChamp && classOf(foeChamp.dd)) || classPick;
   // The header's "vs" picker (outside champ select only; in champ select the
   // Enemy team panel is the one place the opponent is chosen). DDragon id.
@@ -735,12 +752,24 @@ useEffect(() => {
   const altList = champ.altBuilds?.[currentRole] || [];
   useEffect(() => { setAltBuildIdx(-1); }, [champ.id, currentRole]);
   useEffect(() => { if (currentRole !== "Jungle") setJungleOpen(false); }, [currentRole]);
-  const activeAlt = altBuildIdx >= 0 ? altList[altBuildIdx] : null;
+  // "FRGE-Optimal" (src/data/laneTeamBuild.js): selected as altBuildIdx -2, offered
+  // once the lane opponent is known; shaped like an alternate for everything below.
+  const LANE_TEAM_IDX = Number(LANE_TEAM_KEY);
+  const laneTeam = laneTeamBuild({ champ, role: currentRole, foe: foeChamp, enemies: liveEnemyDds({ csState, csFrozen, enemies: csEnemyDds }), mode,
+    bracket: rankBracket, data: matchupData, enemyClass: openClass });
+  // Without a lane opponent the FRGE-Optimal tab is gone, so the main build shows.
+  const buildIdx = altBuildIdx === LANE_TEAM_IDX && !laneTeam ? -1 : altBuildIdx;
+  const activeAlt = buildIdx === LANE_TEAM_IDX ? laneTeam : buildIdx >= 0 ? altList[buildIdx] : null;
+  // The FRGE-Optimal build orders itself by who outscales whom (its own mode);
+  // every other build follows the Ahead / Even-Behind switch.
+  const buildMode = activeAlt?.tag === "laneTeam" ? activeAlt.mode : mode;
+  // Who outscales whom in this lane, at the player's rank (matchup data).
+  const laneScaling = matchupFor(matchupData, champ.dd, currentRole, foeChamp?.dd, rankBracket)?.scaling || null;
 
   // Recommended summoner spells: an alternate can name its own pair (a level 1
   // Exhaust all-in, a Ghost skirmisher); otherwise the champion/role default.
   const buildSpells = activeAlt?.spells || spellsFor(champ.dd, currentRole);
-  const buildCorePath  = corePathFor(activeAlt || activeChampRole, mode); // corePathAhead when Ahead
+  const buildCorePath  = corePathFor(activeAlt || activeChampRole, buildMode); // corePathAhead when Ahead
   const buildCoreNote  = activeAlt ? activeAlt.coreNote  : activeChampRole.coreNote;
   const buildSideItems = activeAlt ? activeAlt.sideItems : activeChampRole.sideItems;
   // Ability max-priority order (R implied at 6/11/16). null → hide the row.
@@ -778,7 +807,13 @@ useEffect(() => {
   // Only set when an override actually applied, so an opponent with no
   // matchup page never resets the rune page the user may have edited.
   const appliedMatchup = matchupRunes ? matchupFoe : null;
-  const recommendedRunes = matchupRunes ? { ...baseRunes, ...matchupRunes } : baseRunes;
+  // Without a curated page, the matchup data's page for the player's bracket
+  // (src/data/matchupData.js); alternates keep their own page.
+  const dynRunes = dynamicRunesFor({ dd: champ.dd, role: currentRole, foeDd: foeChamp?.dd, bracket: rankBracket,
+    data: matchupData, staticPage: baseRunes, override: matchupRunes, isAlt: !!activeAlt });
+  const recommendedRunes = dynRunes.page;
+  const dynRunesKey = runeResetKey({ laneTeam: activeAlt?.tag === "laneTeam", source: dynRunes.source,
+    foeDd: foeChamp?.dd, bracket: rankBracket, hasData: !!matchupData });
   const EMPTY_RUNES = { primary: "Precision", keystone: "", primaryRunes: [null, null, null],
     secondary: "", secondaryRunes: [], shards: [null, null, null] };
   const [runeSel, setRuneSel] = useState(EMPTY_RUNES);
@@ -803,7 +838,7 @@ useEffect(() => {
     }
     setRuneSel(pageFrom(recommendedRunes));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [champ.id, currentRole, openClass, altBuildIdx, appliedMatchup]);
+  }, [champ.id, currentRole, openClass, buildIdx, appliedMatchup, dynRunesKey]);
 
   // The game plan (gamePlan.js) is computed further down, next to the enemy
   // team it needs; vsApplied tracks its one-click rune swap.
@@ -964,7 +999,7 @@ useEffect(() => {
       // If the user forged a custom item set, apply that instead of the recommended one.
       const payload = buildExport(champ, forgeHasItems ? forgeRoleEff : currentRole, openClass, activeAlt,
         runesOverride || runeSel, forgeHasItems ? forgeItems : null, foeChamp,
-        { mode, enemies });
+        { mode: buildMode, enemies });
       // Pre-flight: the client rejects an incomplete or cross-tree page with an
       // opaque 400, so say what's actually wrong instead of sending it anyway.
       if (!payload.runeValid) {
@@ -999,8 +1034,6 @@ useEffect(() => {
   useEffect(() => { setApplyState(null); }, [champ.id, currentRole, openClass, altBuildIdx, matchupFoe]);
 
   // ── Live champ-select sync (desktop) ────────────────────────────────────────
-  const [csState, setCsState]   = useState(null);   // last session summary from main
-  const [csFrozen, setCsFrozen] = useState(null);   // last locked matchup, kept on screen in-game
   const [csSync,  setCsSync]    = useState(true);    // auto-follow hovered/locked champ
   const [preHoverOn, setPreHoverOn] = useState(true); // auto-hover the selected champ, ON by default
   const [csMsg,   setCsMsg]     = useState(null);    // transient hover/status message
@@ -1027,10 +1060,7 @@ useEffect(() => {
   const foeRef   = useRef(foeChamp);
   const runeSelRef = useRef(runeSel);
   const modeRef = useRef(mode);
-  // The enemy team's locked picks (DDragon ids) for the game plan in the
-  // export; refreshed on every champ-select update below.
-  const enemiesRef = useRef([]);
-  useEffect(() => { modeRef.current = mode; }, [mode]);
+  useEffect(() => { modeRef.current = buildMode; }, [buildMode]);
   useEffect(() => { csSyncRef.current = csSync; }, [csSync]);
   useEffect(() => { oppOverrideRef.current = oppOverride; }, [oppOverride]);
   useEffect(() => { preHoverOnRef.current = preHoverOn; }, [preHoverOn]);
@@ -1062,8 +1092,12 @@ useEffect(() => {
     const unsub = window.frge.onChampSelect((data) => {
       setCsState(data);
       // Same picks the Enemy team panel reads (locked only).
-      if (data?.active) enemiesRef.current = (data.theirTeam || [])
-        .map((p) => (p.championId > 0 ? KEY_TO_DD[p.championId] : null)).filter(Boolean);
+      if (data?.active) {
+        enemiesRef.current = (data.theirTeam || [])
+          .map((p) => (p.championId > 0 ? KEY_TO_DD[p.championId] : null)).filter(Boolean);
+        const next = enemiesRef.current;
+        setCsEnemyDds((prev) => (prev.join() === next.join() ? prev : next));
+      }
       if (!data || !data.active) {           // reset per-session guards
         preHoverSentRef.current = false;
         autoImportedRef.current = false;
@@ -1682,6 +1716,16 @@ useEffect(() => {
   const vsPickDisplay = vsPick ? DD_TO_CHAMP[vsPick]?.display || null : null;
   const foeDisplayNow = inChampSelect ? csOppDisplay : vsPickDisplay;
   useEffect(() => { setMatchupFoe(foeDisplayNow); }, [foeDisplayNow]);
+  // The player's rank: read as soon as the League client is up (retried while it logs
+  // in), and again at each champ select. A failed read keeps the last bracket.
+  const leagueUp = clientUp(csState);
+  useEffect(() => {
+    if (!leagueUp || !window.frge?.getRank) return;
+    let live = true;
+    readRank(() => window.frge.getRank(), { isLive: () => live })
+      .then((tiers) => { if (live && tiers) setRankBracket(bracketForTiers(tiers).bracket); });
+    return () => { live = false; };
+  }, [leagueUp, inChampSelect]);
   useEffect(() => {
     if (!inChampSelect) setOppOverride(null);
   }, [inChampSelect]);
@@ -1736,7 +1780,7 @@ useEffect(() => {
       ? { ...activeChampRole, corePath: activeAlt.corePath, corePathAhead: activeAlt.corePathAhead,
           sideItems: activeAlt.sideItems || activeChampRole.sideItems }
       : activeChampRole,
-    enemyClass: openClass, mode, foe: foeChamp, enemies: planEnemies, page: runeSel,
+    enemyClass: openClass, mode: buildMode, foe: foeChamp, enemies: planEnemies, page: runeSel,
     curated: !!appliedMatchup,          // a hand-written matchup page already applied
   }) : null;
   const planLane = plan?.lane || null;  // the lane opponent's chips and rune swaps
@@ -1749,7 +1793,7 @@ useEffect(() => {
   // The build page shows exactly what the Import button sends: the same
   // buildExport() call with the same arguments as sendToLeague().
   const shownExp = buildExport(champ, forgeHasItems ? forgeRoleEff : currentRole, openClass, activeAlt,
-    runeSel, forgeHasItems ? forgeItems : null, foeChamp, { mode, enemies: planEnemies });
+    runeSel, forgeHasItems ? forgeItems : null, foeChamp, { mode: buildMode, enemies: planEnemies });
   const itemNameOf = (id) => itemNames[id] || "";
 
   // ── Forge per-champion skin theme (palette sampled from the skin splash) ──
@@ -2000,7 +2044,7 @@ useEffect(() => {
           ? (imp.altLabel ? (igChamp.altBuilds?.[igRole] || []).find((a) => a.label === imp.altLabel) || null : null)
           : activeAlt;
         const igExp = imp ? imp.exp : buildExport(champ, currentRole, openClass, activeAlt, runeSel, null, foeChamp,
-          { mode, enemies: planEnemies });
+          { mode: buildMode, enemies: planEnemies });
         const staleFoe = imp && csOppChamp && imp.foe !== csOppChamp.display ? csOppChamp.display : null;
         // Colour option C for the champion in this game (the app's champion
         // almost always; the bundled palette when the import was another one).
@@ -2764,8 +2808,9 @@ useEffect(() => {
         const vsChamp = inChampSelect ? csOppChamp : foeChamp;
         const vsClass = vsChamp ? classOf(vsChamp.dd) : null;
         const clsLabel = (c) => (c ? c.charAt(0) + c.slice(1).toLowerCase().replace(/_/g, " ") : "");
-        const builds = [{ key:"-1", label: activeChampRole.buildLabel || "Standard" },
-          ...altList.map((b, i) => ({ key:String(i), label:b.label, title: b.tag === "off-meta" ? "Off-meta build" : b.tag === "meme" ? b.hint : undefined }))];
+        const buildOpts = buildOptions(altList, !!laneTeam, activeChampRole.buildLabel || "Standard");
+        // The verdict shown: the FRGE-Optimal build's own, else the lane's.
+        const verdict = activeAlt?.tag === "laneTeam" ? activeAlt : laneScaling;
         const importLabel = applyState === "sending" ? "Importing…"
           : applyState?.ok ? "Imported"
           : applyState && applyState.ok === false ? "Retry import"
@@ -2939,12 +2984,16 @@ useEffect(() => {
 
             <Finding notes={notes} style={wideL ? undefined : { marginTop:"10px", fontSize:"14px", lineHeight:"20px" }} />
 
-            {/* the role's builds are alternative item sets: one row of tabs */}
-            {altList.length > 0 && (
-              <div style={{ display:"flex", alignItems:"center", gap:"12px", marginTop: wideL ? "12px" : "10px", minWidth:0 }}>
+            {/* the builds: two tabs (main, FRGE-Optimal), the alternates behind "More builds" */}
+            {(buildOpts.tabs.length > 1 || buildOpts.groups.length > 0 || verdict?.verdict) && (
+              <div style={{ display:"flex", alignItems:"center", gap:"12px", marginTop: wideL ? "12px" : "10px", minWidth:0, flexWrap:"wrap" }}>
                 <span style={{ color:T.faint, fontSize:"13px", flex:"none" }}>Build</span>
-                <Seg label="Build" items={builds} value={String(altBuildIdx)} colours={colours}
+                <Seg label="Build" items={buildOpts.tabs} value={buildIdx >= 0 ? "" : String(buildIdx)} colours={colours}
                   onPick={(k) => setAltBuildIdx(Number(k))} />
+                <MoreBuilds key={`${champ.id}|${currentRole}`} groups={buildOpts.groups} value={String(buildIdx)} colours={colours}
+                  onPick={(k) => setAltBuildIdx(Number(k))} />
+                <VerdictChip verdict={verdict?.verdict} turnMinute={verdict?.turnMinute}
+                  line={activeAlt?.tag === "laneTeam" ? activeAlt.planLine : null} />
               </div>
             )}
 
