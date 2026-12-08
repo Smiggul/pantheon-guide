@@ -1,0 +1,74 @@
+name: Website
+
+# Builds site/ with helpers/build-site.mjs and publishes it on GitHub Pages:
+# https://smiggul.github.io/pantheon-guide/
+# It runs when the site or the build data changes on frge-gg, and on every
+# release, so the download button always has the newest installer.
+#
+# Requires (one-time repo settings): Settings → Pages → Source "GitHub Actions",
+# and in the github-pages environment, v* tags next to frge-gg (a release runs
+# from its tag).
+#
+# No npm install: the builder and its tests use Node alone. Actions are pinned
+# to a commit, because the deploy job can publish.
+
+on:
+  push:
+    branches: [frge-gg]
+    paths:
+      - "site/**"
+      - "src/data/**"
+      - "helpers/build-site.mjs"
+      - ".github/workflows/site.yml"
+  release:
+    types: [published]
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: frge-gg # also on a release: the site as it is now, not as tagged
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Read the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/release.json"
+
+      - name: Test
+        run: node --test helpers/tests/site.test.mjs
+
+      - name: Build
+        run: node helpers/build-site.mjs --release "$RUNNER_TEMP/release.json"
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist-site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

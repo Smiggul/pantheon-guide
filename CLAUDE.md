@@ -96,6 +96,12 @@ JUGGERNAUT, DIVER, ASSASSIN, SKIRMISHER, BURST_MAGE, BATTLEMAGE, ARTILLERY, MARK
 - This environment sets `ELECTRON_RUN_AS_NODE=1`: unset it before launching Electron or `npm run dist:win`.
 - Auto-update via `electron-updater` from public GitHub releases (Smiggul/pantheon-guide). Builds are unsigned (SmartScreen warns).
 
+## Website
+- `site/` (plain HTML, CSS and a few lines of JS) → `helpers/build-site.mjs` → `dist-site/`, published on GitHub Pages by `.github/workflows/site.yml`: https://smiggul.github.io/pantheon-guide/. **A merge that touches `site/` or `src/data/` publishes it**, and so does every release (the download button follows the latest one).
+- Preview: `npm run build:site`, then open `dist-site/index.html`. The matchup demo, champion count, version and Riot's notice come from the app; never type them into the pages.
+- Nothing from other servers, no cookies, no inline styles or scripts (the pages' CSP, guarded by `helpers/tests/site.test.mjs`). Own domain later: change `SITE_URL` in the builder and set the domain in Settings → Pages.
+- **`site/privacy.html` must stay true.** If the app starts saving, reading or contacting anything new, change that page and its date in the same PR.
+
 ## Versioning and releases
 - Shown version `0.<LoL patch>.<features>.<build updates>` (patch 26.23 = `0.23`; a new patch starts at `.1.1`; season 27 → `1.x`). Installer/updater take three numbers, so `package.json` and the tag carry `0.<patch>.<features × 100 + builds>`: `0.23.1.1` ships as `0.23.101`. Never put the game patch itself in the version: the updater only moves up, so a wrong high version can't be undone. **State the shown and shipped version back to the owner before bumping.**
 - Release: bump `package.json` (and lock), roll CHANGELOG, run the checks, commit, `npm run dist:win`, then `gh release create vX.Y.Z --repo Smiggul/pantheon-guide --target frge-gg --title "FRGE.GG <shown>" --notes-file <notes> release/FRGE.GG-Setup-X.Y.Z.exe release/FRGE.GG-Portable-X.Y.Z.exe release/latest.yml release/FRGE.GG-Setup-X.Y.Z.exe.blockmap`. `latest.yml` MUST be attached (installed apps read it). Claude runs releases; merging the patch PR is the owner's.

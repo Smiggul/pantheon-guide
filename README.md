@@ -1,106 +1,81 @@
 # FRGE.GG
 
-**Pre-game itemization and rune guide for League of Legends.**
-Pick your champion → your role → the enemy's class → whether you're ahead or behind, and FRGE.GG hands you a verified item build, situational swaps, draft bans/pocket-picks, and a full interactive rune page — all checked against live patch **26.14** data.
+**Builds forged for your matchup.** FRGE.GG is a free Windows app for League of Legends. It follows your champ select, changes the build for your lane opponent, and puts the runes and items in your client with one click.
 
-- 139 champions, every role they're genuinely played in (including off-meta roles that pass a win-rate + distinct-build bar)
-- 13 enemy-class matchup profiles per role (Juggernaut, Diver, Assassin, … Specialist), each with "ahead" and "behind" item plans
-- Interactive rune page per champion/role, matching the in-client layout
-- 100% offline once installed — no account, no login, no telemetry
+**[Download the latest version](https://github.com/Smiggul/pantheon-guide/releases/latest)** · [Website](https://smiggul.github.io/pantheon-guide/) · [What's new](CHANGELOG.md) · [Privacy](https://smiggul.github.io/pantheon-guide/privacy.html)
 
----
+## What it does
 
-## Installing the app (players)
+- **Builds for every champion and role:** items in buying order, runes, skill order, summoner spells and situational buys.
+- **Matchup changes:** it finds your lane opponent in champ select, then swaps and adds items for them and for their team.
+- **Import:** one click adds the item set and replaces the rune page that's selected in your client.
+- **Draft coach:** who to ban, who to play if you're banned, and who fits beside you.
+- **Build Forge:** make your own item set, save it and share it with a code.
+- **How to play and Jungle coach:** tips for your champion and a first clear.
 
-You only need **one file** — no other setup, no dependencies.
+## Install
 
-| You want | File to run |
-|---|---|
-| Normal install (recommended) | `FRGE.GG Setup 0.3.1.exe` |
-| No-install version (USB stick / try-out) | `FRGE.GG 0.3.1.exe` (portable) |
+You need Windows 10 or 11, 64-bit.
 
-1. Download the installer (`FRGE.GG Setup 0.3.1.exe`) from the release you were given (or the `release/` folder if you have the repo).
-2. Double-click it. It installs per-user in one click — no admin rights needed — and launches when done.
-3. That's it. Launch **FRGE.GG** from the Start Menu / desktop like any other app.
+1. Open the [latest release](https://github.com/Smiggul/pantheon-guide/releases/latest).
+2. Download `FRGE.GG-Setup-….exe`, or `FRGE.GG-Portable-….exe` to run it without installing.
+3. Open the file. The installer isn't signed yet, so Windows SmartScreen may warn you: choose **More info**, then **Run anyway**.
 
-> Windows SmartScreen may warn on first run because the app is not code-signed. Click **More info → Run anyway**.
+The installed app tells you when there's a new version. To remove it, go to Windows Settings, then Apps. Its saved data goes too.
 
-**Uninstall:** Settings → Apps → FRGE.GG → Uninstall (app data is removed too).
+## What it does in your client
 
-**Requirements:** Windows 10/11, 64-bit. ~400 MB disk space (champion/item/rune images ship inside the app).
+FRGE.GG uses the League client's local API on your own PC. It reads champ select, hovers your champion, replaces the selected rune page and adds an item set.
 
----
+**Pre-hover** and **Auto-sync** are on each time the app starts, and you can turn either off. FRGE.GG never locks in a pick or a ban, accepts a match, reads or controls a live game, or asks for your Riot login.
 
-## Running from source (developers)
+There are no accounts, ads or tracking. The [privacy page](https://smiggul.github.io/pantheon-guide/privacy.html) lists what the app saves and which servers it contacts.
 
-Prerequisites: [Node.js](https://nodejs.org) 20+ and npm.
+## Questions and problems
+
+[Open an issue](https://github.com/Smiggul/pantheon-guide/issues), or use the Feedback button in the app. Issues are public, so leave out anything private.
+
+## For developers
+
+You need [Node.js](https://nodejs.org) 24.
 
 ```bash
-git clone <this repo>
-cd pantheon-guide
 npm install
+npm run dev          # the app in a browser, at http://localhost:5173
+npm run app:dev      # the desktop app on that dev server (second terminal)
+npm run build        # production build into dist/
+npm run app          # the desktop app on that build
+npm run dist:win     # installer and portable version into release/
+npm run build:site   # the website into dist-site/
 ```
 
-### Web dev server (fastest loop)
+If `ELECTRON_RUN_AS_NODE` is set in your terminal, clear it before you start the desktop app.
+
+**Checks**
 
 ```bash
-npm run dev          # Vite dev server → http://localhost:5173
+npm test
+npm run check:items     # every item is sold on Summoner's Rift
+npm run check:runes     # every rune page is legal
+npm run check:exports   # every import matches Riot's data
 ```
 
-### Desktop app in dev mode
+**Layout**
 
-```bash
-npm run dev          # terminal 1 — keep the Vite server running
-npm run app:dev      # terminal 2 — Electron shell pointed at the dev server
-```
+| Path | What's there |
+|---|---|
+| `src/App.jsx` | Most of the interface |
+| `src/data/champs/` | One file per champion: items, runes and draft data |
+| `src/data/lcuExport.js` | The item set and rune page that go to the client |
+| `electron/` | The desktop app and its link to the League client |
+| `public/ddragon/` | Riot's Data Dragon images and data |
+| `helpers/` | Generators, checks and tests |
+| `site/` | The website |
 
-### Desktop app against a production build
-
-```bash
-npm run build        # vite build → dist/
-npm run app          # Electron serving dist/ over app://
-```
-
-### Build the Windows installer + portable exe
-
-```bash
-npm run dist:win     # → release/FRGE.GG Setup 0.3.1.exe  +  release/FRGE.GG 0.3.1.exe
-```
-
-> **Note (dev environments):** if `ELECTRON_RUN_AS_NODE=1` is set in your shell, clear it before launching Electron (`npm run app` / the built exe from a terminal), or Electron starts as plain Node and exits immediately.
-
-### Updating game data after a new LoL patch
-
-```bash
-python helpers/setup_ddragon.py     # pulls the latest Data Dragon assets (incremental)
-node helpers/gen-lcu-data.mjs       # then regenerate what is derived from them,
-node helpers/gen-sr-items.mjs       # all pinned to public/ddragon/version.txt
-node helpers/gen-summoner-spells.mjs
-node helpers/gen-champ-skins.mjs
-node helpers/gen-abilities.mjs
-```
-
-The scheduled patch workflow (`.github/workflows/patch-update.yml`) runs the same sequence and opens a PR.
-
----
-
-## Project layout (what matters)
-
-```
-src/App.jsx            all UI (helpers, class defs, rune trees, panels)
-src/data/champs/*.js   one file per champion — items, runes, draft data
-src/theme.js           colour tokens / style objects
-electron/main.cjs      desktop shell (serves dist/ over app://)
-public/ddragon/        Data Dragon images + item/rune JSON
-release/               built installers (generated by npm run dist:win)
-```
-
----
+A [workflow](.github/workflows/patch-update.yml) looks for a new League patch twice a day and opens a pull request with Riot's updated data.
 
 ## License
 
-© 2026 Smiggul. All rights reserved. This source is public for transparency only — see [LICENSE](LICENSE) for terms. Compiled releases (the installer/portable `.exe`) may be downloaded and run for personal use; the source code, its data, and the underlying concept may not be copied, redistributed, or reused without written permission.
+© 2026 Smiggul. All rights reserved. You may download and run the released app for personal, non-commercial use. The source is public for transparency only and may not be copied, changed or reused without written permission. See [LICENSE](LICENSE).
 
----
-
-*FRGE.GG isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.*
+FRGE.GG isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
