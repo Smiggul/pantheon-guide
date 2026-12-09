@@ -5,6 +5,7 @@
 import { DDRAGON_VERSION } from "./lcuData.js";
 
 const PATCH = DDRAGON_VERSION.split(".").slice(0, 2).join(".");
+const [MAJOR, MINOR] = PATCH.split(".").map(Number);
 const BRACKETS = ["low", "mid", "high"];
 
 export async function loadMatchupData(dd, fetchImpl = globalThis.fetch) {
@@ -12,11 +13,21 @@ export async function loadMatchupData(dd, fetchImpl = globalThis.fetch) {
     const res = await fetchImpl(`data/matchups/${dd}.json`);
     if (!res?.ok) return null;
     const data = await res.json();
-    if (!data || typeof data.pairs !== "object" || data.pairs === null || data.patch !== PATCH) return null;
-    return data;
+    if (!data || typeof data.pairs !== "object" || data.pairs === null || !usablePatch(data.patch)) return null;
+    return data.patch === PATCH ? data : { ...data, stale: true };
   } catch {
     return null;
   }
+}
+
+// This patch's file, or an earlier patch of the same season until this patch's exists (owner,
+// 2026-12-09: keep the 26.23 builds on 26.24 until the Riot API collector makes new ones). The
+// result is marked stale; a later patch or another season never loads.
+function usablePatch(p) {
+  if (p === PATCH) return true;
+  if (typeof p !== "string" || !/^\d+\.\d+$/.test(p)) return false;
+  const [major, minor] = p.split(".").map(Number);
+  return major === MAJOR && minor < MINOR;
 }
 
 // The generator stores a bracket equal to the next one up as that bracket's name.
