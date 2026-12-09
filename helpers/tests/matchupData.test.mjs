@@ -33,6 +33,17 @@ test("bad file falls back", async () => {
   assert.equal(await loadMatchupData("Volibear", fakeFetch(FILE, false)), null, "HTTP error");
   assert.equal(await loadMatchupData("Volibear", async () => { throw new Error("offline"); }), null, "network error");
 });
+const [MAJOR, MINOR] = PATCH.split(".").map(Number);
+test("an earlier patch of this season is used until this patch's file exists, marked stale", async () => {
+  const older = `${MAJOR}.${MINOR - 1}`;
+  const d = await loadMatchupData("Volibear", fakeFetch({ ...FILE, patch: older }));
+  assert.equal(d.patch, older);
+  assert.equal(d.stale, true);
+  assert.equal((await loadMatchupData("Volibear", fakeFetch(FILE))).stale, undefined, "this patch is not stale");
+  assert.equal(await loadMatchupData("Volibear", fakeFetch({ ...FILE, patch: `${MAJOR}.${MINOR + 1}` })), null, "a later patch");
+  assert.equal(await loadMatchupData("Volibear", fakeFetch({ ...FILE, patch: `${MAJOR - 1}.${MINOR}` })), null, "last season");
+  assert.equal(await loadMatchupData("Volibear", fakeFetch({ ...FILE, patch: 1623 })), null, "not a patch string");
+});
 test("missing pair returns null", () => {
   assert.equal(matchupFor(FILE, "Volibear", "Top", "Teemo", "high"), null);
   assert.equal(matchupFor(null, "Volibear", "Top", "Fiora", "high"), null);

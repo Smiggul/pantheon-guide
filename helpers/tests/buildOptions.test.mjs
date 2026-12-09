@@ -24,6 +24,10 @@ test("groups by tag, in Alt / Off-meta / Meme order, keeping each alternate's in
   assert.deepEqual(groups[1].items.map((i) => i.key), ["3"]);
   assert.deepEqual(groups[2].items.map((i) => [i.key, i.title]), [["1", "Full AP"]]);
 });
+test("the FRGE-Optimal tab carries a title only when one is given", () => {
+  assert.equal(buildOptions([], true, "Standard", "Patch 26.23 data").tabs[1].title, "Patch 26.23 data");
+  assert.equal("title" in buildOptions([], true, "Standard").tabs[1], false);
+});
 test("empty groups are left out", () => {
   assert.deepEqual(buildOptions([ALTS[1]], false, "Standard").groups.map((g) => g.label), ["Meme"]);
 });

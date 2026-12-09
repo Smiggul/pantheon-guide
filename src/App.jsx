@@ -2771,7 +2771,8 @@ useEffect(() => {
         const vsChamp = inChampSelect ? csOppChamp : foeChamp;
         const vsClass = vsChamp ? classOf(vsChamp.dd) : null;
         const clsLabel = (c) => (c ? c.charAt(0) + c.slice(1).toLowerCase().replace(/_/g, " ") : "");
-        const buildOpts = buildOptions(altList, !!laneTeam, activeChampRole.buildLabel || "Standard");
+        const buildOpts = buildOptions(altList, !!laneTeam, activeChampRole.buildLabel || "Standard",
+          matchupData?.stale ? `Patch ${Number(matchupData.patch.split(".")[0]) + 10}.${matchupData.patch.split(".")[1]} data` : undefined);
         // The verdict shown: the FRGE-Optimal build's own, else the lane's.
         const verdict = activeAlt?.tag === "laneTeam" ? activeAlt : laneScaling;
         const importLabel = applyState === "sending" ? "Importing…"

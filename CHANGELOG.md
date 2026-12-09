@@ -16,11 +16,18 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+## [0.24.1.1] — 2026-12-09
+
+### Changed
+- **Patch 26.24:** items, champions and skins from League's new patch.
+- Your matchup builds from patch 26.23 keep working on 26.24 until new ones are made; hover the FRGE-Optimal tab to see which patch they're from.
+- The spelling checker is off, so FRGE no longer contacts Google.
+
 ### Fixed
 - **How to play** shows the skill order for your role, the same as the build page.
 
-### Changed
-- The spelling checker is off, so FRGE no longer contacts Google.
+### Not yet updated
+- Ability text and lane positions are still from 26.23: CommunityDragon hasn't published 26.24 yet. They follow in a build update.
 
 ## [0.23.10.1] — 2026-12-07
 
