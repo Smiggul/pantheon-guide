@@ -109,7 +109,8 @@ export default {
       },
     },
     Top:{
-      bans:["Fiora","Darius","Vayne"], replacements:["Malphite","Cho'Gath","Rumble"],
+      // Bans: the owner's matchup read for Galio top (9 Dec 2026): his three worst lanes with enough games behind them.
+      bans:["Ambessa","Darius","Gangplank"], replacements:["Malphite","Cho'Gath","Rumble"],
       role:"Full AP Tank-Shredder",
       corePath:"Liandry's Torment  ›  Sorcerer's Shoes  ›  Cosmic Drive  ›  Luden's Echo",
       // Research (9 Dec 2026): a high-elo full AP Galio top game (YouTube q5AgKJKDtvE) ended Liandry's, Sorcerer's,
