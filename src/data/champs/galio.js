@@ -20,6 +20,16 @@ const GALIO_SUP_DEFAULT_RUNES = {
   reason:         "Support Galio runs a completely different page: Aftershock fires on every E knockup and W taunt, covering the seconds he spends as the engage button. Shield Bash adds damage off his passive magic shield cycling, Bone Plating survives the counter-burst, Unflinching keeps the taunt chain unstoppable, Nimbus Cloak turns Flash-taunt into a speed play, and Transcendence keeps Hero's Entrance available for every side-lane fight his roaming pattern hunts.",
 };
 
+const GALIO_TOP_DEFAULT_RUNES = {
+  keystone:       "Arcane Comet",
+  primary:        "Sorcery",
+  primaryRunes:   ["Manaflow Band","Transcendence","Scorch"],
+  secondary:      "Domination",
+  secondaryRunes: ["Sudden Impact","Ultimate Hunter"],
+  shards:         ["Adaptive Force","Adaptive Force","Health (scaling)"],
+  reason:         "Arcane Comet and Scorch land off every Q, so you win lane trades from range. Manaflow Band pays for the Q spam, Transcendence brings taunt back sooner, Sudden Impact adds burst after Justice Punch, and Ultimate Hunter shortens Hero's Entrance.",
+};
+
 // ══════════════════════════════════════════════════════════════════════════
 //  GALIO — Colossus: Anti-Magic Playmaker  (A/S Mid / B Support 26.14)
 // ══════════════════════════════════════════════════════════════════════════
@@ -27,7 +37,7 @@ const GALIO_SUP_DEFAULT_RUNES = {
 export default {
   id:"galio", display:"Galio", dd:"Galio",
   color:"#3a4a5a", glow:"#90b0d0",
-  lanes:["Mid","Support"],
+  lanes:["Mid","Support","Top"],
   altBuilds:{
     Mid:[{
       label:"Abyssal Mask magic amp", tag:"alt",
@@ -39,6 +49,15 @@ export default {
       coreNote:"Abyssal Mask instead of Hextech Rocketbelt: it amplifies the magic damage enemies around you take, and Imperial Mandate marks whoever you taunt or ult. It has won a few points more than Rocketbelt first, though few players run it. The rest follows the main build: Mercury's Treads and Imperial Mandate into Zhonya's. Take it only when your team deals magic damage (a mage bot, an AP top or jungle); into an all-physical team, Rocketbelt or Hollow Radiance is better.",
       runes:{...GALIO_MID_DEFAULT_RUNES},
       sideItems:["Riftmaker","Hollow Radiance","Kaenic Rookern","Thornmail","Plated Steelcaps"],
+    }],
+    Top:[{
+      label:"Abyssal Mask tank", tag:"alt",
+      corePath:"Abyssal Mask  ›  Plated Steelcaps  ›  Imperial Mandate  ›  Zhonya's Hourglass",
+      // Research: the Stormraider's tank page and Abyssal Mask / Imperial Mandate first items come from a long
+      //   Galio guide (YouTube LONq4yy7fqk, mid-focused); Steelcaps and Zhonya's adapt it to AD top laners.
+      coreNote:"The frontline version: Stormraider's Surge and Abyssal Mask instead of full AP. Take it when your team needs a tank and has other magic damage. Imperial Mandate marks whoever you taunt or ult. Swap Plated Steelcaps for Mercury's Treads into magic damage or heavy crowd control.",
+      runes:{...GALIO_MID_DEFAULT_RUNES},
+      sideItems:["Kaenic Rookern","Spirit Visage","Thornmail","Mercury's Treads","Hextech Rocketbelt"],
     }],
   },
   roles:{
@@ -87,6 +106,34 @@ export default {
         VANGUARD:{ahead:[I("Imperial Mandate","Win the engage mirror — taunt procs their whole line."),I("Thornmail","Anti-heal their sustain engage."),I("Locket of the Iron Solari","Shield through their initiation.")],behind:[I("Kaenic Rookern","Shield the AP half of their engage."),I("Knight's Vow","Split the engage burst."),I("Randuin's Omen","Slow their follow-up wave.")],runes:{...GALIO_SUP_DEFAULT_RUNES}},
         WARDEN:{ahead:[I("Imperial Mandate","Taunt-proc cracks their peel shell."),I("Thornmail","Anti-heal their protected carry."),I("Zeke's Convergence","Aura damage through the stall.")],behind:[I("Redemption","Sustain the attrition stalemate."),I("Knight's Vow","Guard your carry through the siege."),I("Kaenic Rookern","Shield the poke war.")],runes:{...GALIO_SUP_DEFAULT_RUNES}},
         SPECIALIST:{ahead:[I("Celestial Opposition","Generic engage stats answer most gimmicks."),I("Locket of the Iron Solari","Shield the surprise burst."),I("Imperial Mandate","Proc whatever they're doing.")],behind:[I("Kaenic Rookern","Shield what you can't predict."),I("Knight's Vow","Share the unreadable damage."),I("Redemption","Recover from the surprise.")],runes:{...GALIO_SUP_DEFAULT_RUNES}},
+      },
+    },
+    Top:{
+      // Bans: the owner's matchup read for Galio top (9 Dec 2026): his three worst lanes with enough games behind them.
+      bans:["Ambessa","Darius","Gangplank"], replacements:["Malphite","Cho'Gath","Rumble"],
+      role:"Full AP Tank-Shredder",
+      corePath:"Liandry's Torment  ›  Sorcerer's Shoes  ›  Cosmic Drive  ›  Luden's Echo",
+      // Research (9 Dec 2026): a high-elo full AP Galio top game (YouTube q5AgKJKDtvE) ended Liandry's, Sorcerer's,
+      //   Cosmic Drive, Luden's Echo, Void Staff, Abyssal Mask (read from the end screen's slots, so the order is a best
+      //   reading), Comet/Manaflow/Transcendence/Scorch + Sudden Impact/Ultimate Hunter, Teleport + Ignite. A written
+      //   Season 16 guide pairs the same Luden's/Void/Liandry's core; Doran's Ring start + early Dark Seal come from two
+      //   other Galio videos (LONq4yy7fqk, Fdia8VWW-8Y). Q max (global Q>W>E) as in those games. No Riot API numbers yet.
+      coreNote:"Full AP Galio top: the Q tornado deals max Health damage that grows with AP, so it shreds tanks, and W still cuts the damage you take as your AP rises. Start Doran's Ring and buy Dark Seal early. Liandry's Torment burns, Luden's Echo bursts, then finish with Void Staff and Abyssal Mask. Win lane with Comet poke, then Teleport or ult into every fight.",
+      sideItems:["Void Staff","Abyssal Mask","Zhonya's Hourglass","Banshee's Veil","Spirit Visage","Warmog's Armor","Rabadon's Deathcap"],
+      data:{
+        JUGGERNAUT:{ahead:[I("Liandry's Torment","Burn them while they walk at you."),I("Void Staff","Pen keeps the Q tornado hurting."),I("Cosmic Drive","Speed keeps you out of reach.")],behind:[I("Zhonya's Hourglass","Stasis wastes their all-in."),I("Plated Steelcaps","Blunt their autos in lane."),I("Thornmail","Cuts their healing.")],runes:{...GALIO_TOP_DEFAULT_RUNES}},
+        DIVER:{ahead:[I("Cosmic Drive","Kite out of their engage."),I("Luden's Echo","Burst them as they land."),I("Liandry's Torment","Burn through their tankiness.")],behind:[I("Zhonya's Hourglass","Stasis the dive."),I("Plated Steelcaps","Blunt their autos in lane."),I("Abyssal Mask","Stay tanky, keep the damage.")],runes:{...GALIO_TOP_DEFAULT_RUNES}},
+        ASSASSIN:{ahead:[I("Luden's Echo","Kill them before they reset."),I("Banshee's Veil","Spell shield blocks their opener."),I("Void Staff","Burst through their MR.")],behind:[I("Zhonya's Hourglass","Stasis answers the combo."),I("Banshee's Veil","Blocks their first spell."),I("Kaenic Rookern","Magic shield vs AP assassins.")],runes:{...GALIO_TOP_DEFAULT_RUNES}},
+        SKIRMISHER:{ahead:[I("Liandry's Torment","Burn wins the long duel."),I("Cosmic Drive","Speed denies their spacing."),I("Luden's Echo","Burst them out of the trade.")],behind:[I("Zhonya's Hourglass","Stasis their all-in window."),I("Plated Steelcaps","Blunt the autos."),I("Thornmail","Cuts their healing.")],runes:{...GALIO_TOP_DEFAULT_RUNES}},
+        BURST_MAGE:{ahead:[I("Abyssal Mask","MR, and they take more magic damage."),I("Luden's Echo","Win the burst race."),I("Void Staff","Pen through their MR.")],behind:[I("Banshee's Veil","Spell shield eats the combo."),I("Kaenic Rookern","Magic shield vs their burst."),I("Mercury's Treads","MR and tenacity in lane.")],runes:{...GALIO_TOP_DEFAULT_RUNES}},
+        BATTLEMAGE:{ahead:[I("Abyssal Mask","Soak their damage, amplify yours."),I("Liandry's Torment","Burn out-damages their drain."),I("Void Staff","Pen through their MR items.")],behind:[I("Kaenic Rookern","Magic shield answers the ramp."),I("Banshee's Veil","Blocks their key spell."),I("Mercury's Treads","MR and tenacity in lane.")],runes:{...GALIO_TOP_DEFAULT_RUNES}},
+        ARTILLERY:{ahead:[I("Cosmic Drive","Speed through the poke zone."),I("Luden's Echo","One E-W combo kills them."),I("Void Staff","Pen through their MR.")],behind:[I("Banshee's Veil","Blocks the poke that starts fights."),I("Kaenic Rookern","Magic shield vs the poke."),I("Zhonya's Hourglass","Covers a caught approach.")],runes:{...GALIO_TOP_DEFAULT_RUNES}},
+        MARKSMAN:{ahead:[I("Luden's Echo","Burst the squishy ranged top."),I("Cosmic Drive","Speed to close the gap."),I("Rabadon's Deathcap","Every combo kills.")],behind:[I("Zhonya's Hourglass","Stasis their focus fire."),I("Plated Steelcaps","Blunt the autos."),I("Thornmail","Return damage on every auto.")],runes:{...GALIO_TOP_DEFAULT_RUNES}},
+        ENCHANTER:{ahead:[I("Liandry's Torment","Burn through their shields."),I("Luden's Echo","Burst past the peel."),I("Void Staff","Pen through their MR.")],behind:[I("Abyssal Mask","MR that still adds damage."),I("Banshee's Veil","Blocks their poke."),I("Kaenic Rookern","Magic shield vs the poke.")],runes:{...GALIO_TOP_DEFAULT_RUNES}},
+        CATCHER:{ahead:[I("Cosmic Drive","Speed dodges their catch."),I("Luden's Echo","Burst them after a miss."),I("Liandry's Torment","Burn through the follow-up.")],behind:[I("Banshee's Veil","Spell shield blocks the catch."),I("Zhonya's Hourglass","Stasis the caught moment."),I("Kaenic Rookern","Magic shield vs AP catchers.")],runes:{...GALIO_TOP_DEFAULT_RUNES}},
+        VANGUARD:{ahead:[I("Liandry's Torment","Burn shreds high-health tanks."),I("Void Staff","Pen through their MR."),I("Rabadon's Deathcap","More AP, bigger Q tornado.")],behind:[I("Liandry's Torment","Still your best item into tanks."),I("Abyssal Mask","Stay tanky, keep the damage."),I("Void Staff","Pen keeps the Q tornado hurting.")],runes:{...GALIO_TOP_DEFAULT_RUNES}},
+        WARDEN:{ahead:[I("Liandry's Torment","Burn cracks the peel tank."),I("Void Staff","Pen through stacked MR."),I("Rabadon's Deathcap","Out-scale their resists.")],behind:[I("Void Staff","Needed against stacked MR."),I("Abyssal Mask","Stay tanky, keep the damage."),I("Zhonya's Hourglass","Stasis covers the long fight.")],runes:{...GALIO_TOP_DEFAULT_RUNES}},
+        SPECIALIST:{ahead:[I("Liandry's Torment","Burn works on any target."),I("Cosmic Drive","Speed answers most tricks."),I("Luden's Echo","Burst them when they show.")],behind:[I("Banshee's Veil","Blocks the surprise spell."),I("Zhonya's Hourglass","Covers the window you can't read."),I("Abyssal Mask","MR vs AP specialists.")],runes:{...GALIO_TOP_DEFAULT_RUNES}},
       },
     },
   },
