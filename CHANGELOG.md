@@ -18,6 +18,9 @@ rolled into a numbered version when a build is cut.
 
 ## [0.24.1.1] — 2026-12-09
 
+### Added
+- **Galio Top:** a full AP build (Liandry's Torment, Luden's Echo, Arcane Comet) with an Abyssal Mask tank alternate, and Top bans.
+
 ### Changed
 - **Patch 26.24:** items, champions and skins from League's new patch.
 - Your matchup builds from patch 26.23 keep working on 26.24 until new ones are made; hover the FRGE-Optimal tab to see which patch they're from.
