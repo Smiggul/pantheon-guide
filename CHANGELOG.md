@@ -16,6 +16,11 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+## [0.24.1.2] — 2026-12-10
+
+### Changed
+- **Galio Top:** the tank alternate is now an Aftershock build: Doran's Helm start, Mercury's Treads, Hollow Radiance and Imperial Mandate, with Kaenic Rookern or Abyssal Mask fourth.
+
 ## [0.24.1.1] — 2026-12-09
 
 ### Added
