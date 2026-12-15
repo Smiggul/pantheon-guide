@@ -16,6 +16,12 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+## [0.24.1.3] — 2026-12-15
+
+### Changed
+- **Pantheon Mid:** the main rune page is now Press the Attack, with Presence of Mind, Legend: Haste, Cut Down, Transcendence and Scorch.
+- **Pantheon Top:** still Stormraider's Surge, now with Manaflow Band and Cut Down instead of Axiom Arcanist and Absorb Life, and new shards.
+
 ## [0.24.1.2] — 2026-12-10
 
 ### Changed
