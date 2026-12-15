@@ -30,6 +30,16 @@ const GALIO_TOP_DEFAULT_RUNES = {
   reason:         "Arcane Comet and Scorch land off every Q, so you win lane trades from range. Manaflow Band pays for the Q spam, Transcendence brings taunt back sooner, Sudden Impact adds burst after Justice Punch, and Ultimate Hunter shortens Hero's Entrance.",
 };
 
+const GALIO_TOP_TANK_RUNES = {
+  keystone:       "Aftershock",
+  primary:        "Resolve",
+  primaryRunes:   ["Shield Bash","Bone Plating","Overgrowth"],
+  secondary:      "Sorcery",
+  secondaryRunes: ["Manaflow Band","Scorch"],
+  shards:         ["Ability Haste","Health (scaling)","Tenacity"],
+  reason:         "Aftershock triggers off every taunt and Hero's Entrance, so you soak the fight you start. Shield Bash and Bone Plating win short trades, Overgrowth stacks health, and Manaflow Band and Scorch keep the Q poke going.",
+};
+
 // ══════════════════════════════════════════════════════════════════════════
 //  GALIO — Colossus: Anti-Magic Playmaker  (A/S Mid / B Support 26.14)
 // ══════════════════════════════════════════════════════════════════════════
@@ -51,13 +61,14 @@ export default {
       sideItems:["Riftmaker","Hollow Radiance","Kaenic Rookern","Thornmail","Plated Steelcaps"],
     }],
     Top:[{
-      label:"Abyssal Mask tank", tag:"alt",
-      corePath:"Abyssal Mask  ›  Plated Steelcaps  ›  Imperial Mandate  ›  Zhonya's Hourglass",
-      // Research: the Stormraider's tank page and Abyssal Mask / Imperial Mandate first items come from a long
-      //   Galio guide (YouTube LONq4yy7fqk, mid-focused); Steelcaps and Zhonya's adapt it to AD top laners.
-      coreNote:"The frontline version: Stormraider's Surge and Abyssal Mask instead of full AP. Take it when your team needs a tank and has other magic damage. Imperial Mandate marks whoever you taunt or ult. Swap Plated Steelcaps for Mercury's Treads into magic damage or heavy crowd control.",
-      runes:{...GALIO_MID_DEFAULT_RUNES},
-      sideItems:["Kaenic Rookern","Spirit Visage","Thornmail","Mercury's Treads","Hextech Rocketbelt"],
+      label:"Aftershock tank", tag:"alt",
+      corePath:"Mercury's Treads  ›  Hollow Radiance  ›  Imperial Mandate  ›  Kaenic Rookern",
+      // The owner's Galio top tank build (10 Dec 2026), replacing the earlier Stormraider's/Abyssal Mask tank alt
+      //   (a mid guide adapted to top): Doran's Helm start, Mercury's > Hollow Radiance > Imperial Mandate, then
+      //   Kaenic Rookern or Abyssal Mask; Randuin's / Zhonya's / Thornmail; Frozen Heart / Rabadon's / Jak'Sho.
+      coreNote:"Start Doran's Helm. The frontline version: Aftershock and Hollow Radiance instead of full AP. Take it when your team needs a tank. Fourth item Kaenic Rookern, or Abyssal Mask when your team has magic damage. Then Randuin's Omen, Zhonya's Hourglass or Thornmail, and finish with Frozen Heart, Rabadon's Deathcap or Jak'Sho.",
+      runes:{...GALIO_TOP_TANK_RUNES},
+      sideItems:["Abyssal Mask","Randuin's Omen","Zhonya's Hourglass","Thornmail","Frozen Heart","Rabadon's Deathcap","Jak'Sho, The Protean"],
     }],
   },
   roles:{
