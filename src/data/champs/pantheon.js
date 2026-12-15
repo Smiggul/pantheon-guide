@@ -1,18 +1,18 @@
 import { I } from "../runeHelpers.js";
 
-// Research (2026-10-26): the owner made the Stormraider's line Pantheon Top's main build. The page is Spear Shot's
-//   (Rank 1 EUW, October 2026): Stormraider's, Axiom Arcanist, Absorb Life + Legend: Haste from his videos; Transcendence
-//   and Scorch fill the rows he never named. lolalytics 16.21 Emerald+: Stormraider's is the most common Pantheon Top
-//   keystone (46.3% of 45.8k games; Conqueror 34.7%, Press the Attack 15.6%). The Conqueror class pages and their 31
-//   matchup pages went with the old main build; they are in git history before this commit.
+// Research (2026-10-26): the owner made the Stormraider's line Pantheon Top's main build. The Conqueror class pages and
+//   their 31 matchup pages went with the old main build; they are in git history.
+// 2026-12-15 (owner): the page is refreshed to the one a rank 1 Pantheon main runs now, the same in every
+//   Stormraider's game of his we have (Riot API; the games stay outside the repo): Manaflow Band for Axiom Arcanist,
+//   Cut Down for Absorb Life, two Adaptive Force shards and flat Health.
 const PANTH_TOP_DEFAULT_RUNES = {
   keystone:       "Stormraider's Surge",
   primary:        "Sorcery",
-  primaryRunes:   ["Axiom Arcanist","Transcendence","Scorch"],
+  primaryRunes:   ["Manaflow Band","Transcendence","Scorch"],
   secondary:      "Precision",
-  secondaryRunes: ["Absorb Life","Legend: Haste"],
-  shards:         ["Ability Haste","Adaptive Force","Health (scaling)"],
-  reason:         "Stormraider's Surge triggers once the spear-into-empowered-combo deals a quarter of a champion's health, which Pantheon reaches reliably, and its speed lets you reset the spacing on your terms. Axiom Arcanist adds damage to Grand Starfall and cuts its cooldown on every takedown. Transcendence and Scorch add haste and early poke, Absorb Life heals on each last hit and kill through a lane of trades, and Legend: Haste turns takedowns into permanent basic-ability haste, so more Comet Spears.",
+  secondaryRunes: ["Legend: Haste","Cut Down"],
+  shards:         ["Adaptive Force","Adaptive Force","Health"],
+  reason:         "Stormraider's Surge triggers once your combo deals a quarter of a champion's health, and its speed lets you reset the spacing on your terms. Manaflow Band pays for the Q poke, Scorch adds to it early, and Cut Down makes it hit harder while they are still healthy. Transcendence and Legend: Haste mean more Comet Spears.",
 };
 
 const PANTH_JGL_DEFAULT_RUNES = {
@@ -25,14 +25,16 @@ const PANTH_JGL_DEFAULT_RUNES = {
   reason:         "Conqueror for the sustained bruiser fight, Triumph + Legend: Alacrity + Coup de Grace to fund the clear and execute low targets on a gank. Inspiration secondary — Magical Footwear saves 300g toward the Sundered Sky spike, and Cosmic Insight shaves cooldowns off Smite, summoners and items for more gank/objective uptime.",
 };
 
+// 2026-12-15 (owner): Press the Attack replaces Conqueror as the Mid page. It is the keystone a rank 1 Pantheon main takes
+//   in most of his Mid games, mages included, and this is his most common page (Riot API; the games stay outside the repo).
 const PANTH_MID_DEFAULT_RUNES = {
-  keystone:       "Conqueror",
+  keystone:       "Press the Attack",
   primary:        "Precision",
-  primaryRunes:   ["Triumph","Legend: Haste","Last Stand"],
-  secondary:      "Domination",
-  secondaryRunes: ["Cheap Shot","Relentless Hunter"],
-  shards:         ["Ability Haste","Adaptive Force","Health (scaling)"],
-  reason:         "Domination secondary maximizes the snowball potential unique to Mid — unlike Top, where Conqueror is the whole identity, Mid Pantheon leans into one-shotting squishies and roaming. Cheap Shot adds true damage on every W-stunned target; Relentless Hunter converts kills into faster roams to the side lanes.",
+  primaryRunes:   ["Presence of Mind","Legend: Haste","Cut Down"],
+  secondary:      "Sorcery",
+  secondaryRunes: ["Transcendence","Scorch"],
+  shards:         ["Adaptive Force","Adaptive Force","Health"],
+  reason:         "Press the Attack pays off the W stun: the empowered W counts as several hits, so one all-in triggers it and the rest of your combo hits harder. Presence of Mind keeps mana up for Q poke, Cut Down and Scorch add to it while they are still healthy, and Transcendence and Legend: Haste bring your spells back sooner.",
 };
 
 // Research: Press the Attack 68.0% of keystones (Conqueror 16.6%), 35,409 games; lolalytics 16.23 Emerald+ Most Common page (2026-11-23).
@@ -191,7 +193,7 @@ export default {
         tag: "off-meta",
         corePath: "Youmuu's Ghostblade  ›  Ionian Boots of Lucidity  ›  Voltaic Cyclosword  ›  Edge of Night",
         // Research: Mobalytics 26.14, ~11k games.
-        coreNote: "The one-shot roam build, not the Conqueror bruiser: rush lethality, spear-Q from max range, W-stun, and delete the squishy before they react. Youmuu's Ghostblade is the first-item spike for roam speed and lethality, Voltaic Cyclosword adds the energized burst, and Edge of Night blanks the peel spell saved for you. Black Cleaver or Serylda's close it. Far spikier and squishier than the standard page: snowball mid, then roam side lanes with Grand Starfall.",
+        coreNote: "The one-shot roam build, not the standard bruiser: rush lethality, spear-Q from max range, W-stun, and delete the squishy before they react. Youmuu's Ghostblade is the first-item spike for roam speed and lethality, Voltaic Cyclosword adds the energized burst, and Edge of Night blanks the peel spell saved for you. Black Cleaver or Serylda's close it. Far spikier and squishier than the standard page: snowball mid, then roam side lanes with Grand Starfall.",
         runes: {
           keystone: "Electrocute",
           primary: "Domination",
@@ -243,7 +245,7 @@ export default {
             { phase: "Mid game", text: "Spend Mortal Will on Q rather than W: open Q, Flash, W instead of Flash, W. The empowered Q hits harder and comes back faster for a second Q. With full stacks and a threat on you, Q then E leaves them no counterplay." },
             { phase: "Teamfights", text: "Enemies can stand on your ult landing spot, so keep Flash for after you land. Hunt the marksman, and look for picks with Oracle Lens." },
           ],
-          variant: "His build differs from Spear Shot's: Manaflow Band instead of Axiom Arcanist, Triumph + Cut Down instead of Absorb Life + Legend: Haste, and two Adaptive Force shards. He goes Doran's Blade into Bastionbreaker, Voltaic Cyclosword and an armor-penetration item, finishes items before upgrading basic Boots, and takes Serpent's Fang second into heavy shields. Spells: Ignite or Teleport with Flash. He names Malphite and Poppy as the hard matchups.",
+          variant: "The same page with Triumph instead of Legend: Haste. He goes Doran's Blade into Bastionbreaker, Voltaic Cyclosword and an armor-penetration item, finishes items before upgrading basic Boots, and takes Serpent's Fang second into heavy shields. Spells: Ignite or Teleport with Flash. He names Malphite and Poppy as the hard matchups.",
         },
                         data: {
                                 JUGGERNAUT: {
