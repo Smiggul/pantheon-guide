@@ -17,7 +17,7 @@ const GAME = { id: "window:1:0", name: "League of Legends (TM) Client", thumbnai
 const BROWSER = { id: "window:2:0", name: "My bank - Browser", thumbnail: image() };
 const LAUNCHER = { id: "window:3:0", name: "League of Legends", thumbnail: image() };
 
-function rig({ sim = scenarios.stompLoss(), queue = 420, custom = false, sources = [BROWSER, GAME], history = [] } = {}) {
+function rig({ sim = scenarios.stompLoss(), queue = 420, custom = false, sources = [BROWSER, GAME], history = [], during = {} } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "frge-pg-"));
   const handlers = {}, events = [], calls = [];
   const s = { phase: "None", live: null, revealed: 0 };
@@ -29,6 +29,7 @@ function rig({ sim = scenarios.stompLoss(), queue = 420, custom = false, sources
   };
   const lcu = async (_m, p) => {
     calls.push(p);
+    for (const k in during) if (p.includes(k)) during[k](handlers);
     if (replies[p]) return { status: 200, body: replies[p]() };
     if (p.includes("/current-summoner/matches")) return { status: 200, body: { games: { games: p.includes("begIndex=0") ? history : [] } } };
     if (p.includes("/game-timelines/")) return { status: 200, body: sim.tl };
@@ -37,7 +38,7 @@ function rig({ sim = scenarios.stompLoss(), queue = 420, custom = false, sources
   };
   const make = () => init({
     app: { getPath: () => dir }, dir, ipcMain: { handle: (n, f) => { handlers[n] = (...a) => f({}, ...a); } }, shell: { openPath: async () => "" },
-    desktopCapturer: { getSources: async (o) => { calls.push(`capture:${o.types.join("+")}`); return sources; } },
+    desktopCapturer: { getSources: async (o) => { calls.push(`capture:${o.types.join("+")}`); during.capture?.(handlers); return sources; } },
     getWin: () => ({ isDestroyed: () => false, webContents: { send: (_c, e) => events.push(e) } }),
     reveal: () => { s.revealed++; }, lcu, getCreds: async () => ({}), log: { info() {} },
     liveGet: async (p) => (s.live ? s.live[p.split("/").pop()] : null), wait: async () => {}, start: false,
@@ -155,4 +156,54 @@ test("a game can be deleted, with its pictures", async () => {
   assert.equal(r.handlers["frge:pg-delete"]("7002"), true);
   assert.deepEqual(r.files(), []);
   r.done();
+});
+test("a game file that lies about its name can't delete anything else", async () => {
+  const r = rig();
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "frge-keep-")); fs.writeFileSync(path.join(outside, "a.txt"), "x");
+  const evil = { key: path.relative(r.dir, outside), savedAt: 1, players: [], result: "win", length: 1 };
+  fs.writeFileSync(path.join(r.dir, "0001.json"), JSON.stringify(evil));
+  for (let i = 0; i < 200; i++) fs.writeFileSync(path.join(r.dir, `9${i}.json`), JSON.stringify({ key: `9${i}`, savedAt: 1000 + i, players: [] }));
+  await play(r);                                        // saving one more prunes the oldest
+  assert.ok(fs.existsSync(path.join(outside, "a.txt")));
+  assert.equal(fs.existsSync(path.join(r.dir, "0001.json")), false);
+  assert.equal(r.handlers["frge:pg-list"]().length, 200);
+  assert.ok(r.handlers["frge:pg-list"]().every((g) => /^[A-Za-z0-9]+$/.test(g.key)));
+  fs.rmSync(outside, { recursive: true }); r.done();
+});
+test("switching it off stops what is already under way", async () => {
+  const off = (h) => h["frge:pg-settings"]({ on: false });
+  for (const at of ["gameflow/v1/session", "capture", "eog-stats-block", "/games/", "/game-timelines/"]) {
+    const r = rig({ during: { [at]: off } });
+    await play(r);
+    assert.deepEqual(r.files(), [], at);
+    assert.ok(!r.events.some((e) => e.type === "saved"), at);
+    r.done();
+  }
+  const past = rig({ sim: scenarios.backfill(), history: [{ gameId: 7004, queueId: 420, gameDuration: 1740 }], during: { "/game-timelines/": off } });
+  past.s.phase = "Lobby"; await past.pg._phaseTick(); await past.pg._idle();
+  assert.deepEqual(past.files(), []);
+  past.done();
+  const noPic = rig({ during: { capture: (h) => h["frge:pg-settings"]({ shots: false }) } });
+  await play(noPic);
+  assert.deepEqual(noPic.files(), ["7002.json"]);
+  noPic.done();
+});
+test("the unfinished game never stays behind", async () => {
+  const live = (r) => path.join(r.dir, "postgame-live.json");
+  const remake = scenarios.stompLoss(); remake.eog.gameLength = 200; remake.eog.gameEndedInEarlySurrender = true;
+  for (const o of [{}, { sim: remake }]) {
+    const r = rig(o);
+    r.s.phase = "InProgress"; await r.pg._phaseTick();
+    r.s.live = sample(200); for (let i = 0; i < 10; i++) await r.pg._liveTick();
+    await r.pg._idle();
+    assert.ok(fs.existsSync(live(r)), "kept while the game runs, for a restart");
+    r.s.phase = "EndOfGame"; await r.pg._phaseTick(); await r.pg._idle();
+    assert.equal(fs.existsSync(live(r)), false);
+    r.done();
+  }
+  const old = rig();
+  fs.writeFileSync(live(old), JSON.stringify({ key: "1", startedAt: Date.now() - 5 * 3600e3 }));
+  old.make();
+  assert.equal(fs.existsSync(live(old)), false);
+  old.done();
 });

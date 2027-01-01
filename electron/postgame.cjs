@@ -48,9 +48,17 @@ function init({ app, ipcMain, shell, desktopCapturer, getWin, reveal, lcu, getCr
   dir = process.env.FRGE_GAMES_DIR || path.join(app.getPath("documents"), "FRGE.GG", "games"),
   liveGet = gameGet, wait: sleep = (ms) => new Promise((r) => setTimeout(r, ms)), start = true }) {
   const say = (...a) => { try { (log?.info || console.log)("[postgame]", ...a); } catch { /* ignore */ } };
-  const file = (k) => path.join(dir, `${k}.json`);
+  // Every path is built here, from a plain key only: nothing read from a file or the page
+  // can point outside the games folder.
+  const safe = (k) => { if (typeof k !== "string" || !SAFE_KEY.test(k)) throw new Error("bad game key"); return k; };
+  const file = (k) => path.join(dir, `${safe(k)}.json`);
   const metaFile = path.join(dir, "_meta.json");
-  const liveFile = path.join(dir, "_live.json");
+  // The game being played, so a restart can carry on. Not in Documents, and gone as soon as
+  // the game is saved, skipped or switched off, or four hours old.
+  const liveFile = path.join(app.getPath("userData"), "postgame-live.json");
+  const readLive = () => { try { const p = JSON.parse(fs.readFileSync(liveFile, "utf8")); return Date.now() - p.startedAt < 4 * 3600e3 ? p : null; } catch { return null; } };
+  const dropLive = () => { try { fs.rmSync(liveFile, { force: true }); } catch { /* ignore */ } };
+  if (!readLive()) dropLive();
   const ensureDir = () => { try { fs.mkdirSync(dir, { recursive: true }); return true; } catch { return false; } };
 
   // ── small persisted settings / state ──────────────────────────────────────
@@ -63,9 +71,9 @@ function init({ app, ipcMain, shell, desktopCapturer, getWin, reveal, lcu, getCr
   const emit = (ev) => { const w = getWin(); if (w && !w.isDestroyed()) w.webContents.send("frge:pg-event", ev); };
 
   // ── the store ─────────────────────────────────────────────────────────────
-  function summary(r) {
+  function summary(r, key) {
     const me = r.players.find((p) => p.me), opp = r.players.find((p) => p.opp);
-    return { key: r.key, gameId: r.gameId, savedAt: r.savedAt, source: r.source, queue: r.queue, result: r.result, length: r.length,
+    return { key, gameId: r.gameId, savedAt: r.savedAt, source: r.source, queue: r.queue, result: r.result, length: r.length,
       champ: me?.champ || "", champId: me?.champId || 0, pos: me?.pos || null,
       oppChamp: opp?.champ || "", oppChampId: opp?.champId || 0,
       kda: me?.final ? [me.final.kills, me.final.deaths, me.final.assists] : null };
@@ -73,9 +81,9 @@ function init({ app, ipcMain, shell, desktopCapturer, getWin, reveal, lcu, getCr
   function readIndex() {
     const out = [];
     let names = [];
-    try { names = fs.readdirSync(dir).filter((n) => /^[A-Za-z0-9_-]+\.json$/.test(n) && !n.startsWith("_")); } catch { return out; }
+    try { names = fs.readdirSync(dir).filter((n) => n.endsWith(".json") && SAFE_KEY.test(n.slice(0, -5))); } catch { return out; }
     for (const n of names) {
-      try { out.push(summary(JSON.parse(fs.readFileSync(path.join(dir, n), "utf8")))); } catch { /* skip a bad file */ }
+      try { out.push(summary(JSON.parse(fs.readFileSync(path.join(dir, n), "utf8")), n.slice(0, -5))); } catch { /* skip a bad file */ }
     }
     return out.sort((a, b) => b.savedAt - a.savedAt);
   }
@@ -87,7 +95,7 @@ function init({ app, ipcMain, shell, desktopCapturer, getWin, reveal, lcu, getCr
   }
   function remove(key) {
     fs.rmSync(file(key), { force: true });
-    fs.rmSync(path.join(dir, key), { recursive: true, force: true });
+    fs.rmSync(path.join(dir, safe(key)), { recursive: true, force: true });
   }
   function write(rec) {
     if (!ensureDir()) return false;
@@ -117,11 +125,12 @@ function init({ app, ipcMain, shell, desktopCapturer, getWin, reveal, lcu, getCr
   }
   let shotChain = Promise.resolve();
   function shootDeath(L, death, n) {
-    if (!meta.shots) return;
+    const wanted = () => meta.on && meta.shots && !L.cancelled;    // asked again after the picture: it may be switched off meanwhile
+    if (!wanted()) return;
     shotChain = shotChain.then(async () => {
       try {
-        const jpeg = await grab();
-        if (!jpeg || !ensureDir()) return;
+        const jpeg = wanted() ? await grab() : null;
+        if (!jpeg || !wanted() || !ensureDir()) return;
         const sub = path.join(dir, L.key);
         fs.mkdirSync(sub, { recursive: true });
         fs.writeFileSync(path.join(sub, `death-${n}.jpg`), jpeg);
@@ -133,13 +142,14 @@ function init({ app, ipcMain, shell, desktopCapturer, getWin, reveal, lcu, getCr
   // ── the in-game logger ────────────────────────────────────────────────────
   let L = null;                        // the game being logged
   let ignored = null;                  // gameId we decided not to log
-  let finishing = false;
+  let finishing = null;                // the game being saved
   let gameLogged = false, revealed = false;   // one reveal per logged game
   const doReveal = () => { if (!gameLogged || revealed) return; revealed = true; reveal(); emit({ type: "pending" }); };
   let tickN = 0, busy = false;
 
   async function beginGame(creds) {
     const s = await lcu("GET", "/lol-gameflow/v1/session", creds).catch(() => null);
+    if (!meta.on) return;
     const gd = s?.body?.gameData || {};
     const gameId = posInt(gd.gameId);
     const queueId = posInt(gd.queue?.id);
@@ -149,10 +159,8 @@ function init({ app, ipcMain, shell, desktopCapturer, getWin, reveal, lcu, getCr
     let tracker = new LiveTracker();
     let startedAt = Date.now(), ctx = importFor(importCtx, startedAt);
     let key = gameId != null ? String(gameId) : `t${startedAt}`;
-    try {   // resume after an app restart mid-game
-      const prev = JSON.parse(fs.readFileSync(liveFile, "utf8"));
-      if (prev.key === key && Date.now() - prev.startedAt < 4 * 3600e3) { tracker = new LiveTracker(prev.tracker); startedAt = prev.startedAt; ctx = prev.ctx || ctx; say("resumed", key); }
-    } catch { /* none */ }
+    const prev = readLive();               // carry on after an app restart mid-game
+    if (prev?.key === key) { tracker = new LiveTracker(prev.tracker); startedAt = prev.startedAt; ctx = prev.ctx || ctx; say("resumed", key); }
     L = { key, gameId, queueId, startedAt, tracker, ctx, lastSave: 0 };
     tracker.onDeath = (d, n) => shootDeath(L, d, n);
     state.logging = true; gameLogged = true; revealed = false;
@@ -170,9 +178,9 @@ function init({ app, ipcMain, shell, desktopCapturer, getWin, reveal, lcu, getCr
         const all = await liveGet("/liveclientdata/allgamedata");
         if (all) L.tracker.ingest(all);
       }
-      if (Date.now() - L.lastSave > 60000 && L.tracker.samples > 0 && ensureDir()) {
+      if (Date.now() - L.lastSave > 60000 && L.tracker.samples > 0) {
         L.lastSave = Date.now();
-        fs.writeFile(liveFile, JSON.stringify({ key: L.key, startedAt: L.startedAt, ctx: L.ctx, tracker: L.tracker.snapshot() }), () => {});
+        fs.writeFileSync(liveFile, JSON.stringify({ key: L.key, startedAt: L.startedAt, ctx: L.ctx, tracker: L.tracker.snapshot() }));
       }
     } catch (e) { say("tick", e?.message); } finally { busy = false; }
   }
@@ -188,8 +196,7 @@ function init({ app, ipcMain, shell, desktopCapturer, getWin, reveal, lcu, getCr
 
   async function finish(creds) {
     if (!L || finishing) return;
-    finishing = true;
-    const game = L; L = null; state.logging = false;
+    const game = finishing = L; L = null; state.logging = false;
     const t0 = Date.now();
     try {
       if (game.tracker.samples === 0 && !game.tracker.deaths.length) say("no live samples were collected");
@@ -223,13 +230,21 @@ function init({ app, ipcMain, shell, desktopCapturer, getWin, reveal, lcu, getCr
         ctx: game.ctx });
       // the snapshot's deaths are copies; carry the shot paths that landed after it
       rec.deaths = rec.deaths.map((d, i) => ({ ...d, shot: game.tracker.deaths[i]?.shot ?? d.shot ?? null }));
+      if (game.cancelled) { remove(key); emit({ type: "off" }); return; }                // switched off while it was being saved
       if (rec.result === "remake" || rec.length < 300) { say("remake / too short, not saved"); remove(key); emit({ type: "none" }); }
-      else if (write(rec)) { say("saved", key); try { fs.rmSync(liveFile, { force: true }); } catch { /* ignore */ } emit({ type: "saved", key }); }
+      else if (write(rec)) { say("saved", key); emit({ type: "saved", key }); }
       else emit({ type: "failed" });
     } catch (e) {
       say("finish failed", e?.message);
       emit({ type: "failed" });
-    } finally { finishing = false; }
+    } finally { finishing = null; dropLive(); }
+  }
+
+  // Switched off: drop the game being played or saved, and its pictures once the last one lands.
+  function cancel() {
+    for (const g of [L, finishing]) if (g) { g.cancelled = true; shotChain = shotChain.then(() => remove(g.key)).catch(() => {}); }
+    L = null; state.logging = false;
+    dropLive();
   }
 
   // ── back-fill ─────────────────────────────────────────────────────────────
@@ -249,16 +264,17 @@ function init({ app, ipcMain, shell, desktopCapturer, getWin, reveal, lcu, getCr
       }
       let done = 0;
       for (const id of picked) {
-        if (L) { state.backfill = "idle"; return; }                  // a game started: pause, resume next time
+        if (L || !meta.on) { state.backfill = "idle"; return; }                  // a game started: pause, resume next time
         if (fs.existsSync(file(String(id)))) { done++; continue; }
         const m = await lcu("GET", `/lol-match-history/v1/games/${id}`, creds).catch(() => null);
         if (m?.status !== 200 || !m.body) continue;
         const t = await lcu("GET", `/lol-match-history/v1/game-timelines/${id}`, creds).catch(() => null);
         const rec = buildRecord({ live: null, eog: null, mh: m.body, tl: t?.status === 200 ? t.body : null,
           meta: { gameId: id, key: String(id), queueId: m.body.queueId, mePuuid: puuid, savedAt: num(m.body.gameCreation) || Date.now(), source: "backfill" }, ctx: null });
-        if (rec.me != null) { write(rec); done++; }
+        if (rec.me != null && meta.on) { write(rec); done++; }
         await sleep(400);
       }
+      if (!meta.on) { state.backfill = "idle"; return; }
       meta.backfillDone = true; saveMeta();
       state.backfill = "done";
       say("backfill", done, "of", picked.length);
@@ -309,7 +325,7 @@ function init({ app, ipcMain, shell, desktopCapturer, getWin, reveal, lcu, getCr
   ipcMain.handle("frge:pg-settings", (_e, patch) => {
     if (patch && typeof patch === "object") {
       for (const k of ["on", "shots"]) if (typeof patch[k] === "boolean") meta[k] = patch[k];
-      if (!meta.on && L) { const k = L.key; L = null; state.logging = false; try { remove(k); fs.rmSync(liveFile, { force: true }); } catch { /* ignore */ } }
+      if (!meta.on) cancel();
       saveMeta();
     }
     return { on: meta.on, shots: meta.shots, logging: state.logging, backfill: state.backfill };

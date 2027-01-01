@@ -34,7 +34,7 @@ contextBridge.exposeInMainWorld("frge", {
   setStartup: (enabled) => ipcRenderer.invoke("frge:set-startup", enabled),
 
   // Post-game breakdown. Each game is one JSON file in Documents\FRGE.GG\games.
-  //   pgOnEvent cb gets { type: "pending" | "saved" | "none" | "failed" | "list", key? }.
+  //   pgOnEvent cb gets { type: "pending" | "saved" | "none" | "off" | "failed" | "list", key? }.
   pgList: () => ipcRenderer.invoke("frge:pg-list"),
   pgGet: (key) => ipcRenderer.invoke("frge:pg-get", key),
   pgShot: (rel) => ipcRenderer.invoke("frge:pg-shot", rel),
