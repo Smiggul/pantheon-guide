@@ -24,6 +24,7 @@ A League of Legends pre-game itemization and rune guide, shipped as a desktop ap
 - `src/data/counterPicker.js` — derives dash/heal/shield traits from `abilities.js` wording; skips meme corePaths.
 - `src/data/skillOrders.js` — `SKILL_MAX` / `SKILL_SEQUENCE`; role-specific orders go in the champ file's role block.
 - `src/data/abilities.js`, `lcuData.js`, `champSkins.js`, `public/ddragon/data/sr-items.json` — GENERATED; never edit by hand.
+- **Post-game breakdown** — `electron/postgame.cjs` (recorder: phase watcher, Live Client data, one picture of the GAME WINDOW per death, never the screen; files in `Documents\FRGE.GG\games`), `electron/postgameRecord.cjs` (pure: one record per game, no other player's name), `src/data/postgame.js` (pure: findings, scoreboard, chart), `src/Postgame.jsx` (the "Last game" page). Ranked and normals only; compares within the same game only: no rank, grade or MVP. `src/data/itemFacts.js` is GENERATED (`helpers/gen-item-facts.mjs`). Not yet seen against a real client (2 Jan 2027): after the first real game read that record's `probe`.
 - `src/data/riotNotice.js` — Riot's legal notice, word for word. It must stay readily visible: the foot of the build page, and Settings.
 - `src/data/appVersion.js` — converts shown ↔ shipped version.
 
@@ -111,4 +112,4 @@ JUGGERNAUT, DIVER, ASSASSIN, SKIRMISHER, BURST_MAGE, BATTLEMAGE, ARTILLERY, MARK
 - `.scratch/meme/match_items.py` matches item-slot crops to Data Dragon icons (reliable on post-game screens).
 
 ## Roadmap (details in the history)
-Custom Build Studio + local profiles, settings expansion, item "good against" radar, ban ordering by matchup win rate, ARAM Mayhem augment overlay (`docs/research/2026-11-18-aram-mayhem-augments.md`), postgame breakdown, accounts/ads/VIP (backend- and Riot-RSO-gated; security prerequisites in the history).
+Custom Build Studio + local profiles, settings expansion, item "good against" radar, ban ordering by matchup win rate, ARAM Mayhem augment overlay (`docs/research/2026-11-18-aram-mayhem-augments.md`), accounts/ads/VIP (backend- and Riot-RSO-gated; security prerequisites in the history).

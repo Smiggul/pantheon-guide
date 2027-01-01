@@ -27,7 +27,9 @@ The installed app tells you when there's a new version. To remove it, go to Wind
 
 FRGE.GG uses the League client's local API on your own PC. It reads champ select, hovers your champion, replaces the selected rune page and adds an item set.
 
-**Pre-hover** and **Auto-sync** are on each time the app starts, and you can turn either off. FRGE.GG never locks in a pick or a ban, accepts a match, reads or controls a live game, or asks for your Riot login.
+During a ranked or normal game it reads the data the game shares with programs on your PC, and takes a small picture of the game window when you die. After the game it opens a breakdown, saved in your Documents. Nothing is shown during the game, nothing is uploaded, and **Settings > After a game** turns it off.
+
+**Pre-hover** and **Auto-sync** are on each time the app starts, and you can turn either off. FRGE.GG never locks in a pick or a ban, accepts a match, controls a live game, or asks for your Riot login.
 
 There are no accounts, ads or tracking. The [privacy page](https://smiggul.github.io/pantheon-guide/privacy.html) lists what the app saves and which servers it contacts.
 

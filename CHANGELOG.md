@@ -16,6 +16,10 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+### Added
+- **Last game:** after a ranked or normal game, FRGE opens a breakdown: what to fix and when, you against your lane opponent, damage, and the scoreboard. Your last 20 games are filled in the first time.
+- **Settings, After a game:** turn the breakdown, or the small pictures of your deaths, off.
+
 ## [0.24.1.3] — 2026-12-15
 
 ### Changed

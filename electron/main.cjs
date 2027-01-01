@@ -4,13 +4,15 @@
 // `electron . --dev` loads the Vite dev server instead (run `npm run dev` first).
 
 const { app, BrowserWindow, protocol, net, shell, ipcMain,
-        Tray, Menu, screen, nativeImage } = require("electron");
+        Tray, Menu, screen, nativeImage, desktopCapturer } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const log = require("electron-log");
 const path = require("path");
 const https = require("https");
 const { execFile } = require("child_process");
 const { pathToFileURL } = require("url");
+const postgame = require("./postgame.cjs");
+let pg = null;              // the post-game recorder, created once the app is ready
 const fs = require("fs");
 const { localMatchupFile } = require("./local-matchups.cjs");
 
@@ -293,7 +295,7 @@ const posInt = (v) => {
 // Apply a build: replace the current rune page and push the item set.
 // Runes are the reliable, high-value part; the item set is best-effort.
 ipcMain.handle("frge:apply-build", async (_e, payload) => {
-  const { runePage, itemSet } = payload || {};
+  const { runePage, itemSet, context } = payload || {};
   try {
     const creds = (await getCreds()) || (await getCreds({ force: true }));
     if (!creds) throw new Error("League client not running (open League first).");
@@ -332,6 +334,8 @@ ipcMain.handle("frge:apply-build", async (_e, payload) => {
     }
 
     const ok = runeStatus == null || runeStatus < 300;
+    // Kept on this PC for the post-game breakdown: what was imported for this game.
+    if (ok && pg) pg.setImportContext(context);
     return { ok, runeStatus, itemStatus };
   } catch (err) {
     return { ok: false, error: err.message };
@@ -539,6 +543,12 @@ app.whenReady().then(() => {
   removeLegacyLoginItem();    // the duplicate login entry from early builds
   createWindow();
   createTray();               // system-tray (hidden-icons) presence
+  // Post-game recorder: idle until a ranked or normal game starts, then logs quietly and
+  // opens the breakdown when it ends. If it fails, the guide still works.
+  try {
+    pg = postgame.init({ app, ipcMain, shell, desktopCapturer, log,
+      getWin: () => mainWin, reveal: revealForLeague, lcu, getCreds });
+  } catch (e) { log.error("post-game recorder failed to start", e); }
   setInterval(pollChampSelect, 1500); // live champ-select sync + League-launch watch
   setTimeout(checkForUpdates, 4000);  // check for updates shortly after launch
   setInterval(checkForUpdates, 6 * 60 * 60 * 1000); // and every 6 hours

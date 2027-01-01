@@ -5,7 +5,8 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("frge", {
   isDesktop: true,
-  // payload: { runePage, itemSet } from buildExport(). Resolves to a result
+  // payload: { runePage, itemSet } from buildExport(), and context (what was imported,
+  // for the post-game breakdown). Resolves to a result
   // object { ok, runeStatus, itemStatus, error } — never throws to the renderer.
   applyBuild: (payload) => ipcRenderer.invoke("frge:apply-build", payload),
 
@@ -31,6 +32,20 @@ contextBridge.exposeInMainWorld("frge", {
   getRank: () => ipcRenderer.invoke("frge:get-rank"),
   getStartup: () => ipcRenderer.invoke("frge:get-startup"),
   setStartup: (enabled) => ipcRenderer.invoke("frge:set-startup", enabled),
+
+  // Post-game breakdown. Each game is one JSON file in Documents\FRGE.GG\games.
+  //   pgOnEvent cb gets { type: "pending" | "saved" | "none" | "failed" | "list", key? }.
+  pgList: () => ipcRenderer.invoke("frge:pg-list"),
+  pgGet: (key) => ipcRenderer.invoke("frge:pg-get", key),
+  pgShot: (rel) => ipcRenderer.invoke("frge:pg-shot", rel),
+  pgDelete: (key) => ipcRenderer.invoke("frge:pg-delete", key),
+  pgOpenFolder: () => ipcRenderer.invoke("frge:pg-open-folder"),
+  pgSettings: (patch) => ipcRenderer.invoke("frge:pg-settings", patch),
+  pgOnEvent: (cb) => {
+    const h = (_e, data) => cb(data);
+    ipcRenderer.on("frge:pg-event", h);
+    return () => ipcRenderer.removeListener("frge:pg-event", h);
+  },
 
   // Auto-update — subscribe to status, and drive check / download / install.
   onUpdate: (cb) => {
