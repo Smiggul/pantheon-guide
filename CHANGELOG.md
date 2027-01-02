@@ -18,6 +18,7 @@ rolled into a numbered version when a build is cut.
 
 ### Added
 - **Last game:** after a ranked or normal game, FRGE opens a breakdown: what to fix and when, you against your lane opponent, damage, and the scoreboard. Your last 20 games are filled in the first time.
+- **Last game:** time you were away (a disconnect) is marked on the chart and left out of the advice.
 - **Settings, After a game:** turn the breakdown, or the small pictures of your deaths, off.
 - **Volibear Top:** a High damage alternate (Statikk Shiv, Hextech Gunblade, Shadowflame, Stormsurge, Rabadon's Deathcap).
 

@@ -149,13 +149,14 @@ function Shot({ rel, when, getShot }) {
 
 // ── what went wrong, by time ────────────────────────────────────────────────
 function Findings({ result, getShot, layout }) {
-  const { findings, skipped } = result;
+  const { findings, skipped, away } = result;
   return (
     <section aria-labelledby="pg-find" style={card(20)}>
       <h2 id="pg-find" style={h2}>What to fix</h2>
+      {away.length > 0 && <p style={{ margin: "4px 0 0", color: T.muted }}>Not counted: {away.map((w) => `${mmss(w.from)} to ${mmss(w.to)}`).join(", ")}, while you were away.</p>}
       {findings.length === 0 ? (
         <p style={{ margin: "8px 0 0", color: T.muted }}>
-          {skipped === "short" ? "Too short to break down." : skipped === "no-data" ? "The client gave no numbers for this game." : "Nothing stood out."}
+          {skipped === "short" ? "Too short to break down." : skipped === "away" ? "You were away for too much of this game to break it down." : skipped === "no-data" ? "The client gave no numbers for this game." : "Nothing stood out."}
         </p>
       ) : (
         <ol style={{ listStyle: "none", margin: "4px 0 0", padding: 0 }}>
@@ -196,7 +197,7 @@ function Tiles({ list, cols, champImg, colours }) {
 }
 
 // ── you against your lane opponent, minute by minute ────────────────────────
-function LaneChart({ rec, colours }) {
+function LaneChart({ rec, away, colours }) {
   const has = { cs: chartLines(rec, "cs"), gold: chartLines(rec, "gold") };
   const [pick, setPick] = useState("cs");
   const [at, setAt] = useState(null);
@@ -258,6 +259,15 @@ function LaneChart({ rec, colours }) {
         {pts.filter((p) => p.m % 5 === 0).map((p) => (
           <text key={p.m} x={x(p.m)} y={H - 6} textAnchor="middle" fontSize="12" fill={T.faint}>{p.m}</text>
         ))}
+        {away.map((w) => {
+          const a = x(Math.max(first, w.from / 60)), b = x(Math.min(last, w.to / 60));
+          return (
+            <g key={w.from}>
+              <rect x={a} y={TOP} width={Math.max(0, b - a)} height={H - TOP - B} fill={T.rule} opacity="0.5" />
+              {b - a > 40 && <text x={(a + b) / 2} y={TOP + 16} textAnchor="middle" fontSize="12" fill={T.muted}>Away</text>}
+            </g>
+          );
+        })}
         {at != null && <path d={`M${x(cur.m)} ${TOP}V${H - B}`} stroke={T.faint} strokeWidth="1" />}
         <path d={path("opp")} fill="none" stroke={T.muted} strokeWidth="2" strokeDasharray="5 4" strokeLinejoin="round" />
         <path d={path("me")} fill="none" stroke={colours.tint} strokeWidth="2" strokeLinejoin="round" />
@@ -474,7 +484,7 @@ export default function Postgame({ api, event, champImg, itemName, coloursOf, wi
                 {fewFindings && best}
               </div>
               <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "minmax(0, 1fr)" }}>
-                <LaneChart key={shown.key} rec={shown} colours={colours} />
+                <LaneChart key={shown.key} rec={shown} away={view.result.away} colours={colours} />
                 {!fewFindings && best}
               </div>
             </div>

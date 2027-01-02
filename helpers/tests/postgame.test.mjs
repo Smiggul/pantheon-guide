@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { scenarios, recordOf } from "./postgame-fixtures.mjs";
 import { CHAMPS } from "../../src/data/champs/index.js";
 import { buildExport } from "../../src/data/lcuExport.js";
-import { review, buildItemInfo, scoreboard, tiles, chartLines, buildReport, importContext, KEY_TO_DD, MAX_FINDINGS } from "../../src/data/postgame.js";
+import { review, buildItemInfo, scoreboard, tiles, chartLines, buildReport, importContext, KEY_TO_DD, MAX_FINDINGS, awayTimes } from "../../src/data/postgame.js";
 
 const require = createRequire(import.meta.url);
 const { LiveTracker, buildRecord, eligibleQueue } = require("../../electron/postgameRecord.cjs");
@@ -125,4 +125,58 @@ test("the build row: what you finished with, when, and what was left out", () =>
   const old = buildReport(rec("backfill", { backfill: true }), { info });
   assert.equal(old.imported, false);
   assert.ok(old.finalItems.every((i) => i.t == null));
+});
+
+// ── disconnected for part of the game ───────────────────────────────────────
+// Nothing earned from minute `from` to `to`: CS and XP stand still, gold only trickles, and the live log has a hole.
+function disconnect(r, from, to, { log = true } = {}) {
+  const c = structuredClone(r), s = c.series[c.me];
+  for (let m = from; m <= to; m++) {
+    s.cs[m] = s.cs[from]; s.xp[m] = s.xp[from]; s.lvl[m] = s.lvl[from]; s.gold[m] = s.gold[from] + 122 * (m - from);
+    if (log && m < to) s.k[m] = s.d[m] = s.a[m] = null;
+  }
+  return c;
+}
+test("time away is found, and a long death or a walk back isn't", () => {
+  const r = rec("cleanWin");
+  assert.deepEqual(awayTimes(r), []);
+  assert.deepEqual(awayTimes(disconnect(r, 12, 14, { log: false })), []);
+  assert.deepEqual(awayTimes(disconnect(r, 12, 15, { log: false })), [{ from: 720, to: 900 }]);
+  assert.deepEqual(awayTimes(disconnect(r, 11, 20)), [{ from: 660, to: 1200 }]);
+});
+test("the hole in the live log widens the time away, but is not enough by itself", () => {
+  const r = disconnect(rec("cleanWin"), 13, 20), s = r.series[r.me];
+  s.k[11] = s.k[12] = null;                              // the turret's XP came in after the cut
+  assert.deepEqual(awayTimes(r), [{ from: 660, to: 1200 }]);
+  const played = structuredClone(rec("cleanWin"));       // FRGE was closed, the player was not
+  for (let m = 8; m < 15; m++) played.series[played.me].k[m] = null;
+  assert.deepEqual(awayTimes(played), []);
+});
+test("a disconnect isn't read as falling behind in lane", () => {
+  const r = disconnect(rec("cleanWin"), 11, 20);
+  r.series[r.opp].gold[15] = r.series[r.me].gold[15] + 2400;
+  assert.deepEqual(ids(r), []);
+});
+test("what happened before the disconnect still counts", () => {
+  const f = finding(disconnect(rec("stompLoss"), 11, 20), "behind-lane");
+  assert.equal(f.number, "48 CS to 71 at 10:00.");
+});
+test("no CS comparison when the disconnect came before 10:00", () => {
+  assert.ok(!ids(disconnect(rec("stompLoss"), 5, 12)).includes("behind-lane"));
+});
+test("a first item delayed by a disconnect isn't late, and deaths while away aren't yours", () => {
+  const r = disconnect(rec("magicLane"), 14, 22);
+  r.buys[r.me] = [{ t: 1500, add: [3071], rm: [] }];
+  r.buys[r.opp] = [{ t: 700, add: [3071], rm: [] }];
+  r.deaths = [850, 900, 1000, 1100].map((t) => ({ t, gold: 2000, by: "Vi", assists: 0, assistChamps: [], shot: null }));
+  const found = ids(r);
+  for (const id of ["first-item-late", "death-cluster", "gold-at-death"]) assert.ok(!found.includes(id), id);
+});
+test("a game mostly spent away isn't judged", () => {
+  const v = review(disconnect(rec("stompLoss"), 4, 22), { info });
+  assert.deepEqual([v.findings, v.skipped], [[], "away"]);
+});
+test("a game with no minute-by-minute numbers has no time away", () => {
+  assert.deepEqual(awayTimes({ ...rec("cleanWin"), series: {} }), []);
+  assert.deepEqual(awayTimes({ ...rec("cleanWin"), me: null }), []);
 });
