@@ -73,6 +73,7 @@ jobs:
           node helpers/gen-sr-items.mjs
           node helpers/gen-summoner-spells.mjs
           node helpers/gen-champ-skins.mjs
+          node helpers/gen-item-facts.mjs
 
       - name: Work out which champions this patch affects
         id: diff
@@ -161,6 +162,7 @@ jobs:
             public/**
             src/data/lcuData.js
             src/data/champSkins.js
+            src/data/itemFacts.js
             src/data/abilities.js
             src/data/champPositions.js
           body-path: patch-report.md

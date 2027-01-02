@@ -14,6 +14,8 @@ import CountersTab from "./CountersTab.jsx";
 import DraftCoach from "./DraftCoach.jsx";
 import HowToPlay from "./HowToPlay.jsx";
 import InGameView from "./InGameView.jsx";
+import Postgame from "./Postgame.jsx";
+import { importContext } from "./data/postgame.js";
 import FeedbackBubble from "./FeedbackBubble.jsx";
 import CommandMenu, { Kbd } from "./CommandMenu.jsx";
 import { commandEntries } from "./data/commandSearch.js";
@@ -1029,6 +1031,8 @@ useEffect(() => {
       const res = await window.frge.applyBuild({
         runePage: payload.runePage,
         itemSet: payload.itemSet,
+        context: importContext({ champ, role: forgeHasItems ? forgeRoleEff : currentRole, altLabel: activeAlt?.label,
+          foe: foeChamp?.display, mode: buildMode, exp: payload }),
       });
       if (res?.ok) {
         const items = res.itemStatus != null && res.itemStatus < 300;
@@ -1097,7 +1101,8 @@ useEffect(() => {
       const role = roleForPosition(champObj, assignedPosition, roleRef.current);
       const p = buildExport(champObj, role, classRef.current, altRef.current, runeSelRef.current,
         null, foeRef.current, { mode: modeRef.current, enemies: enemiesRef.current });
-      return window.frge.applyBuild({ runePage: p.runePage, itemSet: p.itemSet }).then((r) => {
+      return window.frge.applyBuild({ runePage: p.runePage, itemSet: p.itemSet,
+        context: importContext({ champ: champObj, role, altLabel: altRef.current?.label, foe: foeRef.current?.display, mode: modeRef.current, exp: p }) }).then((r) => {
         if (r?.ok) setLastImport({ champDd: champObj.dd, role, alt: altRef.current,
           foe: foeRef.current?.display || null, runes: runeSelRef.current, exp: p, at: Date.now() });
         return r;
@@ -1756,6 +1761,16 @@ useEffect(() => {
   // opts out until the next game.
   const [inGameGuide, setInGameGuide] = useState(false);
   useEffect(() => { if (!csInGame) setInGameGuide(false); }, [csInGame]);
+  // The post-game breakdown: it opens by itself when a game the recorder followed ends.
+  // A later message never pulls you back to it once you have moved on.
+  const [pgEvent, setPgEvent] = useState(null);
+  const [pgSettings, setPgSettings] = useState(null);
+  useEffect(() => {
+    if (!isDesktop || !window.frge?.pgOnEvent) return;
+    window.frge.pgSettings().then(setPgSettings).catch(() => {});
+    return window.frge.pgOnEvent((e) => { setPgEvent(e); if (e?.type === "pending") setView("postgame"); });
+  }, [isDesktop]);
+  const changePg = (patch) => window.frge.pgSettings(patch).then(setPgSettings).catch(() => {});
   const inGameViewOn = isDesktop && csInGame && !inGameGuide && view === "build";
   // The long guide page under the overlay keeps its own scrollbar, which steals
   // width from the docked view; lock it while the in-game view is up.
@@ -1881,11 +1896,13 @@ useEffect(() => {
     { id:"draft",   label:"Draft coach",    on:view === "draft",   act:() => setView("draft") },
     ...(tiers ? [{ id:"tiers", label:"Tier list", on:view === "tiers", act:() => setView("tiers") }] : []),
     { id:"jungle",  label:"Jungle coach",   on:jungleOpen,         act:() => { setView("build"); setJungleOpen(true); } },
+    ...(isDesktop && window.frge?.pgList ? [{ id:"postgame", label:"Last game", on:view === "postgame", act:() => setView("postgame") }] : []),
   ];
   // Ctrl+K command menu: every champion per lane, plus the pages above and Settings
   const commandPages = [
     ...navLinks.map((n) => ({ ...n, words: { forge: "items custom edit", howto: "guide tips combos",
-      counter: "counters matchups bans", draft: "champ select picks bans", tiers: "tiers meta", jungle: "clear pathing" }[n.id] })),
+      counter: "counters matchups bans", draft: "champ select picks bans", tiers: "tiers meta", jungle: "clear pathing",
+      postgame: "history results review breakdown scoreboard" }[n.id] })),
     { id:"settings", label:"Settings", words:"options preferences startup updates", act:() => setSettingsOpen(true) },
   ];
   // A search starts over: the champion's own build, no opponent.
@@ -2059,6 +2076,14 @@ useEffect(() => {
         </div>
       )}
 
+      {/* ── LAST GAME — the post-game breakdown ── */}
+      {view === "postgame" && isDesktop && (
+        <div style={{ position:"fixed", inset:0, zIndex:120, overflowY:"auto", background:T.ground }}>
+          <Postgame api={window.frge} event={pgEvent} champImg={champImg} itemName={itemNameOf} width={winW}
+            coloursOf={(dd) => champColours(skinThemeOf(dd)?.m)} onClose={() => setView("build")} />
+        </div>
+      )}
+
       {/* ── IN GAME — only the build that went into the client ── */}
       {inGameViewOn && (() => {
         // The import must be for the champion actually in this game; anything
@@ -2195,6 +2220,16 @@ useEffect(() => {
                       desc:"Follow the champion you hover / lock and auto-match the enemy laner." })}
                     {settingToggle({ label:"Pre-hover", on:preHoverOn, onClick:() => setPreHoverOn(v => !v),
                       desc:"Hover your last pick for your role (or the selected champion) when champ select opens, then import its build." })}
+                    {pgSettings && (
+                      <>
+                        <div style={{ fontSize:"9px", letterSpacing:"2px", color:S.goldDim,
+                          textTransform:"uppercase", margin:"14px 0 8px" }}>After a game</div>
+                        {settingToggle({ label:"Game breakdown", on:pgSettings.on, onClick:() => changePg({ on: !pgSettings.on }),
+                          desc:"Save your ranked and normal games on this PC and open the breakdown when one ends." })}
+                        {pgSettings.on && settingToggle({ label:"Pictures of your deaths", on:pgSettings.shots, onClick:() => changePg({ shots: !pgSettings.shots }),
+                          desc:"One small picture of the game each time you die." })}
+                      </>
+                    )}
                     {ROLE_ORDER.some((r) => roleChamps[r]) && (
                       <>
                         <div style={{ fontSize:"9px", letterSpacing:"2px", color:S.goldDim,

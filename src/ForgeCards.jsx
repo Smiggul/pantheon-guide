@@ -148,7 +148,7 @@ export function VerdictChip({ verdict, turnMinute, line }) {
 }
 
 // ── one item icon ────────────────────────────────────────────────────────────
-function ItemIcon({ id, name, size, tag, count, hover }) {
+export function ItemIcon({ id, name, size, tag, count, hover }) {
   const [bad, setBad] = useState(false);
   const ring = tag === "lane" ? LANE : tag === "team" ? TEAM : null;
   const src = id ? `/ddragon/img/item/${id}.png` : null;
