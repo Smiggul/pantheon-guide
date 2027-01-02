@@ -17,7 +17,7 @@ const SION_JGL_DEFAULT_RUNES = {
   secondary:      "Inspiration",
   secondaryRunes: ["Cash Back","Approach Velocity"],
   shards:         ["Attack Speed","Adaptive Force","Health (scaling)"],
-  reason:         "Grasp of the Undying's empowered auto heals him and stacks permanent health, which compounds with Heartsteel and his W passive. Shield Bash turns the Soul Furnace shield into bonus armor, magic resist and auto damage; Conditioning and Overgrowth add resistances and health over time. Approach Velocity speeds him toward targets his Q or R has knocked up, and Cash Back returns gold on each completed item. The sample is small, about 8,500 games.",
+  reason:         "Grasp of the Undying's empowered auto heals him and stacks permanent health, which adds to the health from his W passive. Shield Bash turns the Soul Furnace shield into bonus armor, magic resist and auto damage; Conditioning and Overgrowth add resistances and health over time. Approach Velocity speeds him toward targets his Q or R has knocked up, and Cash Back returns gold on each completed item.",
 };
 
 const SION_MID_DEFAULT_RUNES = {
@@ -47,13 +47,13 @@ const SION_SUP_DEFAULT_RUNES = {
 // Jungle play pattern, shared by the main Jungle build and its tank alternate (HowToPlay
 // shows an alternate's own tips, not the role's). Research (2026-11-30): Skill Capped,
 // "The MOST OP Off Meta Strategies to CLIMB FAST For End of Season 16" (30 Nov 2026), Jungle
-// chapter (4:10-6:38): clear times of 2:41 bot-to-top and 2:35 top-to-bot, W health from
-// large monsters, level 6 R ganks. Kit check (16.23): W passive gives 4 max health per unit
+// chapter (4:10-6:38): W health from large monsters, level 6 R ganks. Its clear times are left
+// out: Riot cut Q's monster damage in mid December 2026, so they are too fast now. Kit check (16.23): W passive gives 4 max health per unit
 // kill, 15 for large monsters; R deals 150-450 at rank 1 (up to triple) based on distance.
 const SION_JGL_TIPS = {
   source:"Skill Capped, \"The MOST OP Off Meta Strategies to CLIMB FAST For End of Season 16\" (30 Nov 2026).",
   tips:[
-    { phase:"Early game", text:"A clean full clear takes about 2:35 starting top side, 2:41 starting bot side." },
+    { phase:"Early game", text:"Clear every camp before your first gank. You are weak early and strong once you have health." },
     { phase:"Early game", text:"Large monsters give 15 permanent health from W, against 4 from a minion, so every clear makes you tankier." },
     { phase:"Mid game", text:"From level 6, gank with R from out of vision: the further it travels, the harder it hits." },
     { phase:"Mid game", text:"Pick the target with the fewest escape tools. A dash or blink can dodge R, so aim it at the immobile laner." },
@@ -92,16 +92,13 @@ export default {
         sideItems:["Voltaic Cyclosword","Infinity Edge"],
       }],
       Jungle:[{
-        // Research (2026-11-30): the frontline line from the same Skill Capped video ("if your team already has plenty
-        //   of damage, Sunfire rush into Unending Despair and Abyssal Mask"), Grasp keystone. The main Jungle build is the
-        //   video's damage line (Heartsteel, Titanic, Overlord's) in a different order, so it is not repeated as an
-        //   alternate. Sunfire opened under one Sion Jungle game in ten on 26.20; this is a team-comp choice, not the
-        //   common build. Runes are the main Jungle page (Grasp).
-        label:"Frontline tank", tag:"alt",
-        corePath:"Sunfire Aegis  ›  Unending Despair  ›  Abyssal Mask",
-        coreNote:"When your team already has the damage, be the frontline instead. Sunfire Aegis burns while you clear and fight, Unending Despair drains everyone around you in long fights, and Abyssal Mask makes nearby enemies take more magic damage from your team.",
+        // Research (2027-01-02): the main Jungle build until now. Heartsteel is now the minority
+        //   build in our private Riot API sample (EUW Bronze-Platinum, 26.24), so it stays as the damage option.
+        label:"Heartsteel bruiser", tag:"alt",
+        corePath:"Heartsteel  ›  Overlord's Bloodmail  ›  Titanic Hydra  ›  Unending Despair",
+        coreNote:"When your team lacks damage. Heartsteel first: its empowered auto against a nearby champion grows your max health on every gank. Overlord's Bloodmail and Titanic Hydra turn that health into attack damage, and Unending Despair adds armor and a heal in the middle of the enemy team. Boots of Swiftness or Plated Steelcaps.",
         runes:{ ...SION_JGL_DEFAULT_RUNES },
-        sideItems:["Plated Steelcaps","Mercury's Treads","Thornmail","Randuin's Omen","Force of Nature","Jak'Sho, The Protean"],
+        sideItems:["Boots of Swiftness","Plated Steelcaps","Mercury's Treads","Sunfire Aegis","Thornmail","Randuin's Omen","Jak'Sho, The Protean"],
         playTips: SION_JGL_TIPS,
       }],
     },
@@ -510,18 +507,18 @@ export default {
 
       Jungle:{
         bans:["Udyr","Kindred","Lillia"], replacements:["Amumu","Zac","Warwick"],
-        corePath: "Heartsteel  ›  Overlord's Bloodmail  ›  Titanic Hydra  ›  Unending Despair",
-        // Research: Heartsteel is his first item in just over half of jungle games on 26.20, and Sunfire Aegis, which this
-        //   page used to open with, in under one in ten. Overlord's is the most common follow-up, Titanic the usual
-        //   third, Unending Despair the most common fourth. The sample is small, about 8,500 games, but the shift
-        //   away from Sunfire is not close. About a fifth of players build lethality off Youmuu's Ghostblade
-        //   instead.
-        coreNote: "Sion Jungle plays for scaling and objective control: the clear is stable, and your value is a mid-game frontline that also hits hard. Heartsteel first: its empowered auto against a nearby champion grows your max health on every gank. Overlord's Bloodmail second and Titanic Hydra third turn that health into attack damage, and Unending Despair fourth adds armor and a heal while you fight in the middle of the enemy team. Boots of Swiftness or Plated Steelcaps.",
+        corePath: "Sunfire Aegis  ›  Unending Despair  ›  Abyssal Mask  ›  Overlord's Bloodmail",
+        // Research (2027-01-02): swapped with the Heartsteel line on the owner's go-ahead. In our private Riot API sample
+        //   (EUW Bronze-Platinum, 26.24) most Sion Jungle games have Sunfire Aegis and Unending Despair, and the
+        //   champion-role won so often that Riot hotfixed it (Q monster damage 165% -> 125%, mid December). Abyssal
+        //   Mask is the usual third item, Overlord's Bloodmail close behind. The sample has final items, no buying order;
+        //   Sunfire first follows the clear (its burn) and the 30 Nov Skill Capped line.
+        coreNote: "Farm, grow, and be the one nobody can kill. Sunfire Aegis burns camps and champions while you stand in them, Unending Despair heals you in long fights, and Abyssal Mask makes nearby enemies take more magic damage. Overlord's Bloodmail fourth turns your health into attack damage. Take Plated Steelcaps into attackers, Mercury's Treads into crowd control, or Boots of Swiftness to reach fights.",
 
         sideItems: [
-          "Boots of Swiftness","Plated Steelcaps","Mercury's Treads",
-          "Sunfire Aegis","Thornmail","Randuin's Omen",
-          "Force of Nature","Jak'Sho, The Protean"
+          "Plated Steelcaps","Mercury's Treads","Boots of Swiftness",
+          "Thornmail","Spirit Visage","Heartsteel","Titanic Hydra",
+          "Randuin's Omen","Jak'Sho, The Protean"
         ],
         playTips: SION_JGL_TIPS,
 
