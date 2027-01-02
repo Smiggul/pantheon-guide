@@ -243,6 +243,11 @@ const startFor = (champDd, roleName, prof) =>
   (prof.start === "Doran's Ring" && PARTYPE[champDd] !== "Mana" &&
     MANALESS_START[`${champDd}:${roleName}`]) || prof.start;
 
+// ── An AD champion opening with an item for its AP ───────────────────────────
+// Volibear counts as AD, but with Statikk Shiv first he buys AP: start Doran's Ring,
+// then Dark Seal and Boots or the Aether Wisp, never a Long Sword (owner, 2027-01-02).
+const AP_OPENER = { Volibear: ["Statikk Shiv"] };
+
 // World Atlas (400g) and two Health Potions: the whole 500 gold.
 const SUPPORT_START = ["World Atlas", ["Health Potion", 2]];
 
@@ -314,7 +319,8 @@ export function buildItemSet(champDd, roleName, enemyClass, roleData, customItem
   const coreNoBoots = core.filter((n) => n !== boots);
   const firstCore = coreNoBoots[0] || core[0];
   const firstBack = firstCore ? FIRST_BACK[firstCore] : null;
-  const prof = PROFILE[profileOf(champDd, coreNoBoots)];
+  const apOpener = !!AP_OPENER[champDd]?.includes(firstCore);
+  const prof = apOpener ? PROFILE.AP : PROFILE[profileOf(champDd, coreNoBoots)];
   const start = startFor(champDd, roleName, prof);
   const situational = roleData.sideItems || [];
   // The class page's list for the current mode (it used to be the Ahead list
@@ -329,7 +335,9 @@ export function buildItemSet(champDd, roleName, enemyClass, roleData, customItem
   const supFin = finishers && roleData.supportItem // the matchup data's pick leads
     ? [roleData.supportItem, ...finishers.filter((n) => n !== roleData.supportItem)] : finishers;
   // The FRGE-Optimal build brings a laner's start against this opponent, for the player's rank.
-  const vsStart = !pet && !isSupport && foe && roleData.start ? roleData.start : null;
+  // Doran's Blade gives way to the AP opener's start; a defensive start stays.
+  const vsStart = !pet && !isSupport && foe && roleData.start &&
+    !(apOpener && mainOf(roleData.start).join() === "Doran's Blade") ? roleData.start : null;
   const kit = (set) => [...set, "Stealth Ward"];
   // A note only when the start against this opponent differs from the usual
   // one, naming what it replaces ("Your usual start holds" was cut as noise by
@@ -364,8 +372,9 @@ export function buildItemSet(champDd, roleName, enemyClass, roleData, customItem
           ? [itemBlock("Start vs poke", startKit("Doran's Shield"))]
           : []),
         itemBlock("Start, tanky", startKit("Doran's Helm")),
-        // (skipped when the greedy item already IS the start: Katarina's Dark Seal)
-        ...(prof.greedy && prof.greedy !== start
+        // (skipped when the greedy item already IS the start: Katarina's Dark Seal,
+        // or the first back, since an item is listed once)
+        ...(prof.greedy && prof.greedy !== start && !apOpener
           ? [itemBlock("Start, greedy", startKit(prof.greedy))]
           : []),
         ...(profileOf(champDd, coreNoBoots) === "AD_RANGED"
@@ -398,6 +407,8 @@ export function buildItemSet(champDd, roleName, enemyClass, roleData, customItem
     // greedy stacking option where it applies, then boots and a ward.
     itemBlock("First back", isSupport
       ? [supFin[0], t1Boots, "Control Ward"]
+      : apOpener
+      ? [prof.greedy, t1Boots, firstBack, "Control Ward"]
       : [firstBack, prof.filler, prof.greedy, t1Boots, "Control Ward"]),
     ...phaseBlocks,
     ...(timing.none && !boots ? [] : [itemBlock("Other boots", otherBoots)]),

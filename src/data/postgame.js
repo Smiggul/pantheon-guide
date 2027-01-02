@@ -67,6 +67,31 @@ function completedBuys(rec, idx, info) {
 }
 const firstAdd = (rec, idx, id) => (rec.buys?.[idx] || []).find((e) => e.add.includes(id))?.t ?? null;
 
+// When the player was not in the game (a disconnect): CS and XP both stand still for 3 minutes
+// or more. In 20 of the owner's own games nobody was ever flat for more than 2, long deaths
+// included; in the one with a power cut it was 8 (match 8095115331, 2 Jan 2027).
+// XP can still arrive just after the cut, so a hole in the live log next to it widens the
+// time. The hole alone proves nothing: FRGE may have been closed while the player played on.
+export const AWAY_MIN = 3;
+export function awayTimes(rec) {
+  const s = rec?.series?.[rec?.me];
+  if (!s?.xp?.length || !s?.cs?.length) return [];
+  const flat = (m) => Number.isFinite(s.xp[m]) && s.xp[m] === s.xp[m - 1] && s.cs[m] === s.cs[m - 1];
+  const hole = (m) => !!rec.timing && m >= 2 && s.k?.[m] == null;
+  const out = [];
+  for (let m = 3; m < s.xp.length; m++) {                // minions reach the lanes in minute 1
+    if (!flat(m)) continue;
+    let from = m - 1, to = m;
+    while (to + 1 < s.xp.length && flat(to + 1)) to++;
+    m = to;
+    if (to - from < AWAY_MIN) continue;
+    while (hole(from - 1)) from--;
+    while (to < s.xp.length - 1 && hole(to)) to++;
+    out.push({ from: from * 60, to: to * 60 });
+  }
+  return out;
+}
+
 // ── same-game reports (also used by the view) ───────────────────────────────
 export function damageTaken(rec) {
   const f = pl(rec, rec.me)?.final;
@@ -131,8 +156,13 @@ export function analyze(rec, ctx = {}) {
   if (!rec || rec.length < MIN_LENGTH || rec.result === "remake") return { findings: [], skipped: "short" };
   const me = pl(rec, rec.me), opp = pl(rec, rec.opp);
   if (!me?.final) return { findings: [], skipped: "no-data" };
+  const away = awayTimes(rec);
+  const played = rec.length - away.reduce((n, w) => n + w.to - w.from, 0);
+  if (played < MIN_LENGTH) return { findings: [], skipped: "away" };
+  const awayBefore = (t) => away.some((w) => w.from < t);                   // the numbers at t carry time away
   const cands = [];
-  const deaths = (rec.deaths || []).filter((d) => d.t < rec.length - 45);   // not the ones that ended the game
+  const deaths = (rec.deaths || []).filter((d) => d.t < rec.length - 45     // not the ones that ended the game
+    && !away.some((w) => d.t >= w.from && d.t < w.to));
   const role = me.pos;
 
   // 1. A resist the game shows you needed, and did not buy.
@@ -180,12 +210,12 @@ export function analyze(rec, ctx = {}) {
       fix: "Back once you hold 1,000 gold.", shot: worst.shot || null, score: 35 + rich.reduce((s, d) => s + d.gold, 0) / 80 });
   }
 
-  // 4. Behind the lane opponent (CS at 10, gold at 15).
+  // 4. Behind the lane opponent (CS at 10, gold at 15), from before any time away only.
   const lane = laneReport(rec, ctx);
   if (lane) {
     const [r10, r15] = lane.rows;
-    const csGap = r10.opp.cs != null && r10.me.cs != null ? r10.opp.cs - r10.me.cs : null;
-    const goldGap = r15.opp.gold != null && r15.me.gold != null ? r15.opp.gold - r15.me.gold : null;
+    const csGap = !awayBefore(600) && r10.opp.cs != null && r10.me.cs != null ? r10.opp.cs - r10.me.cs : null;
+    const goldGap = !awayBefore(900) && r15.opp.gold != null && r15.me.gold != null ? r15.opp.gold - r15.me.gold : null;
     const csBar = role === "Jungle" ? 20 : 15;
     const csFlag = role !== "Support" && csGap != null && csGap >= csBar;
     const goldFlag = goldGap != null && goldGap >= 1000;
@@ -205,7 +235,7 @@ export function analyze(rec, ctx = {}) {
   if (role !== "Support") {
     const mine = completedBuys(rec, rec.me, info).find((c) => !c.boots);
     const theirs = opp ? completedBuys(rec, opp.i, info).find((c) => !c.boots) : null;
-    if (mine && theirs && mine.t - theirs.t >= 180) {
+    if (mine && theirs && mine.t - theirs.t >= 180 && !awayBefore(mine.t)) {
       cands.push({ id: "first-item-late", t: mine.t, title: "First item late",
         number: `${mine.name} at ${mmss(mine.t)}. ${champ(opp, ctx)} finished ${theirs.name} at ${mmss(theirs.t)}.`,
         fix: "Back once you can buy a full component.", shot: null, score: 30 + ((mine.t - theirs.t) / 60) * 8 });
@@ -233,9 +263,9 @@ export function analyze(rec, ctx = {}) {
   }
 
   // 7. No Control Wards in a long game.
-  if (me.final.controlWards === 0 && rec.length >= 1200) {
+  if (me.final.controlWards === 0 && played >= 1200) {
     cands.push({ id: "no-control-ward", t: null, title: "No Control Wards",
-      number: `0 bought in ${Math.round(rec.length / 60)} minutes.`, fix: "Buy one every back.", shot: null, score: 24 });
+      number: `0 bought in ${Math.round(played / 60)} minutes.`, fix: "Buy one every back.", shot: null, score: 24 });
   }
 
   const findings = cands.sort((a, b) => b.score - a.score).slice(0, MAX_FINDINGS)
@@ -247,7 +277,7 @@ export function analyze(rec, ctx = {}) {
 // Everything the view needs from one record.
 export function review(rec, ctx = {}) {
   const a = analyze(rec, ctx);
-  return { ...a, lane: laneReport(rec, ctx), build: buildReport(rec, ctx), damage: damageTaken(rec) };
+  return { ...a, away: awayTimes(rec), lane: laneReport(rec, ctx), build: buildReport(rec, ctx), damage: damageTaken(rec) };
 }
 
 // ── the scoreboard, the tiles and the chart ─────────────────────────────────
