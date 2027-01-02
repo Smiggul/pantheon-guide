@@ -24,6 +24,7 @@ rolled into a numbered version when a build is cut.
 
 ### Changed
 - **Sion Jungle:** the Sunfire Aegis tank build is now the main build. Heartsteel is the alternate.
+- **Volibear:** builds that open with Statikk Shiv start Doran's Ring in lane, and the first back is Dark Seal and Boots, or Aether Wisp.
 
 ## [0.24.1.3] — 2026-12-15
 
