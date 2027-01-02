@@ -66,16 +66,17 @@ export default {
       runes:{ keystone:"Grasp of the Undying", primary:"Resolve", primaryRunes:["Demolish","Conditioning","Overgrowth"], secondary:"Precision", secondaryRunes:["Triumph","Legend: Haste"], shards:["Attack Speed","Health (scaling)","Health"], reason:"Grasp and Overgrowth add permanent health on top of Heartsteel's. Demolish turns your shoves into plates." },
       sideItems:["Plated Steelcaps","Unending Despair","Randuin's Omen","Kaenic Rookern","Warmog's Armor","Jak'Sho, The Protean"],
     },{
-      // Research (2027-01-02): the owner asked for the Statikk Shiv and Hextech Gunblade AP build. In our private Riot API
+      // Research (2027-01-02): the owner asked for the Statikk Shiv and Hextech Gunblade AP build, with Stormsurge in
+      //   the core (his call). In our private Riot API
       //   sample (EUW Bronze-Platinum, 26.24) Gunblade is bought after Statikk Shiv about as often as Dusk and Dawn is, with
       //   Shadowflame the usual third. It won less often than the main build there, on few games, so it is
       //   an alternate. Page, start and W > Q > E are the ones those games used most. Kit (16.24): the passive's lightning
       //   +45% AP to 5 targets, E +70% AP and a 75% AP shield, R +125% AP.
-      label:"Gunblade AP", tag:"alt", hint:"AP fighter",
-      corePath:"Statikk Shiv  ›  Hextech Gunblade  ›  Shadowflame  ›  Rabadon's Deathcap",
-      coreNote:"Burst them instead of outlasting them. Statikk Shiv clears the wave, then Hextech Gunblade heals you and slows one target so Q connects. Stack your passive, then use E and R on the squishy targets. You are easier to kill than in the main build, so take Spirit Visage third into heavy magic damage, or Dusk and Dawn when you need health.",
+      label:"High damage", tag:"alt", hint:"AP burst",
+      corePath:"Statikk Shiv  ›  Hextech Gunblade  ›  Shadowflame  ›  Stormsurge  ›  Rabadon's Deathcap",
+      coreNote:"Burst them instead of outlasting them. Statikk Shiv clears the wave, then Hextech Gunblade heals you and slows one target so Q connects. Stack your passive, then use E and R on the squishy targets. Stormsurge finishes whoever you burst, and Rabadon's Deathcap comes last. You are easier to kill than in the main build, so take Spirit Visage third into heavy magic damage, or Dusk and Dawn when you need health.",
       runes:{...VOLIBEAR_TOP_DEFAULT_RUNES},
-      sideItems:["Sorcerer's Shoes","Plated Steelcaps","Mercury's Treads","Spirit Visage","Dusk and Dawn","Stormsurge","Zhonya's Hourglass"],
+      sideItems:["Sorcerer's Shoes","Plated Steelcaps","Mercury's Treads","Spirit Visage","Dusk and Dawn","Zhonya's Hourglass","Void Staff"],
     }],
   },
   roles:{
