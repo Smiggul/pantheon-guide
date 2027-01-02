@@ -75,7 +75,7 @@ export default {
       label:"High damage", tag:"alt", hint:"AP burst",
       corePath:"Statikk Shiv  ›  Hextech Gunblade  ›  Shadowflame  ›  Stormsurge  ›  Rabadon's Deathcap",
       coreNote:"Burst them instead of outlasting them. Statikk Shiv clears the wave, then Hextech Gunblade heals you and slows one target so Q connects. Stack your passive, then use E and R on the squishy targets. Stormsurge finishes whoever you burst, and Rabadon's Deathcap comes last. You are easier to kill than in the main build, so take Spirit Visage third into heavy magic damage, or Dusk and Dawn when you need health.",
-      runes:{...VOLIBEAR_TOP_DEFAULT_RUNES},
+      runes:{...VOLIBEAR_TOP_DEFAULT_RUNES, reason:"Your AP speeds up your attacks, and Lethal Tempo hits harder the faster you attack. Take Press the Attack instead into a squishy team when you expect short fights."},
       sideItems:["Sorcerer's Shoes","Plated Steelcaps","Mercury's Treads","Spirit Visage","Dusk and Dawn","Zhonya's Hourglass","Void Staff"],
     }],
   },
