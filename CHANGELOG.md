@@ -16,6 +16,8 @@ rolled into a numbered version when a build is cut.
 
 ## [Unreleased]
 
+## [0.24.2.1] — 2027-01-02
+
 ### Added
 - **Last game:** after a ranked or normal game, FRGE opens a breakdown: what to fix and when, you against your lane opponent, damage, and the scoreboard. Your last 20 games are filled in the first time.
 - **Last game:** time you were away (a disconnect) is marked on the chart and left out of the advice.
